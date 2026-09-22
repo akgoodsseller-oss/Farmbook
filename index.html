@@ -27,7 +27,7 @@ h1,h2,h3{margin:0;font-family:Fraunces,Georgia,serif;line-height:1.15}
 .n{font-family:Fraunces,Georgia,serif;font-variant-numeric:tabular-nums}
 
 /* header */
-header{position:sticky;top:0;z-index:20;background:var(--white);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header{background:var(--white);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--green-l);display:grid;place-items:center;font-size:17px;flex:none}
 header .t{flex:1;min-width:0}
 header .t b{font-family:Fraunces;font-size:17px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -35,14 +35,16 @@ header .t span{font-size:11.5px;color:var(--muted)}
 .sync{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--bg);color:var(--muted);flex:none}
 .sync.on{background:var(--green-l);color:var(--green)}
 
-#priv{position:sticky;top:59px;z-index:19;display:none;align-items:flex-start;gap:8px;
+#top{position:sticky;top:0;z-index:20;background:var(--white)}
+@media(min-width:540px){.app{}}
+#priv{display:none;align-items:flex-start;gap:8px;
   padding:9px 14px;font-size:12.5px;line-height:1.35;border-bottom:1px solid var(--line)}
 #priv.show{display:flex}
 #priv.soft{background:var(--orange-l);color:var(--orange-d)}
 #priv.loud{background:var(--red-l);color:var(--red)}
 #priv b{display:block;font-size:13.5px}
 #priv .ico{flex:none;font-size:15px;line-height:1}
-#upd{position:sticky;top:59px;z-index:19;display:none;align-items:center;gap:10px;padding:9px 14px;
+#upd{display:none;align-items:center;gap:10px;padding:9px 14px;
   font-size:12.5px;line-height:1.35;background:var(--green-l);color:var(--green-d);border-bottom:1px solid var(--line)}
 #upd.show{display:flex}
 #upd b{color:var(--green)}
@@ -181,6 +183,7 @@ code.sn{display:block;background:#1e2119;color:#dfe6d8;padding:11px;border-radiu
 </head>
 <body>
 <div class="app">
+  <div id="top">
   <header>
     <div class="logo">🍊</div>
     <div class="t"><b id="hName">FarmBook</b><span id="hDate"></span></div>
@@ -188,12 +191,14 @@ code.sn{display:block;background:#1e2119;color:#dfe6d8;padding:11px;border-radiu
   </header>
   <div id="priv"></div>
   <div id="upd"></div>
+  </div>
   <main id="main"></main>
   <button class="fab" id="fab" title="New order">＋</button>
   <nav id="nav">
     <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>Home</button>
     <button data-v="orders"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg>Orders</button>
     <button data-v="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5 3.5 16.5z"/><path d="M3.5 7.5 12 11.5l8.5-4"/><path d="M12 11.5v9"/></svg>Stock</button>
+    <button data-v="spends"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="M8 12h8"/><path d="M12.5 9.5 16 12l-3.5 2.5"/></svg>Spends</button>
     <button data-v="money"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 9.5h18"/><path d="M16.5 14H18"/></svg>Money</button>
     <button data-v="books"><svg viewBox="0 0 24 24"><path d="M12 6.6C10.4 5 8.4 4.5 4 4.5v13c4.4 0 6.4.5 8 2 1.6-1.5 3.6-2 8-2v-13c-4.4 0-6.4.5-8 2.1z"/><path d="M12 6.6v12.9"/></svg>Books</button>
     <button data-v="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M4.6 7.5l2.6 1.5M16.8 15l2.6 1.5M4.6 16.5l2.6-1.5M16.8 9l2.6-1.5"/></svg>Admin</button>
@@ -238,7 +243,15 @@ const SEED_SELLERS=[{id:'seed-suresh',code:'suresh-001',name:'Suresh'},
                     {id:'seed-ramesh',code:'ramesh-002',name:'Ramesh'}];
 let S=load(), V='home', charts=[];
 function load(){
-  let d; try{ d=Object.assign({},BLANK,JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){ d=Object.assign({},BLANK); }
+  /* BLANK is a template, never a live object: a shallow copy would hand the
+     new phone THE SAME arrays, so every order pushed would end up inside the
+     template itself and survive "Delete all data". */
+  const fresh=()=>JSON.parse(JSON.stringify(BLANK));
+  let d; try{ d=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){ d=fresh(); }
+  ['customers','sellers','products','orders','payments','expenses','stockLogs'].forEach(k=>{
+    if(!Array.isArray(d[k])) d[k]=[]; });
+  if(!d.budgets||typeof d.budgets!=='object') d.budgets={};
+  if(!d.seq||typeof d.seq!=='object') d.seq={R:0,W:0,H:0,C:0,order:0,person:0};
   d.farm=Object.assign({},BLANK.farm,d.farm||{});
   d.stockLogs=d.stockLogs||[]; d.tomb=d.tomb||{}; d.farmU=+d.farmU||0; d.farmV=d.farmV||{};
   d.since=+d.since||0; d.clean=d.clean||{}; d.cleanFarmU=(d.cleanFarmU==null?-1:+d.cleanFarmU);
@@ -268,6 +281,94 @@ function load(){
    wins, and a phone opening the app for the very first time can never
    overwrite the real catalogue with its blank starter copy. */
 const SEED_U=1;
+
+/* ── the farm's real spending, as the owner wrote it down ──
+   Every line has a fixed id, so all the phones seed the same rows and the
+   Sheet merges them into one. Remove one in the app and it stays removed:
+   the tombstone stops it coming back. */
+const SEED_EXPENSES=[
+  {id:'sat-001',date:'2026-01-01',amount:2000,cat:'Irrigation',payee:'Rupesh',note:'Drip irrigation'},
+  {id:'sat-002',date:'2026-01-01',amount:1150,cat:'Irrigation',payee:'Rupesh',note:'Drip irrigation'},
+  {id:'sat-003',date:'2026-01-03',amount:9500,cat:'Seeds',payee:'Mr Gotmare',note:'Seeds and other materials'},
+  {id:'sat-004',date:'2026-01-07',amount:3700,cat:'Irrigation',payee:'Govind Agro',note:'Drip irrigation materials'},
+  {id:'sat-005',date:'2026-01-07',amount:1000,cat:'Manure (FYM)',payee:'Raghuveer',note:'Balance amount for FYM'},
+  {id:'sat-006',date:'2026-01-08',amount:2150,cat:'Irrigation',note:'Material for drip irrigation'},
+  {id:'sat-007',date:'2026-01-10',amount:2400,cat:'Manure (FYM)',payee:'Kukade',note:'Earthworms'},
+  {id:'sat-008',date:'2026-01-13',amount:9000,cat:'Salary',payee:'Shrimanbhau',note:'Salary'},
+  {id:'sat-009',date:'2026-01-13',amount:1250,cat:'Tools & equipment',note:'Torch'},
+  {id:'sat-010',date:'2026-01-18',amount:3000,cat:'Irrigation',note:'Drip irrigation pipeline'},
+  {id:'sat-011',date:'2026-01-18',amount:7000,cat:'Irrigation',note:'Digging for drip irrigation pipelines'},
+  {id:'sat-012',date:'2026-01-18',amount:3750,cat:'Manure (FYM)',note:'Earthworm bags'},
+  {id:'sat-013',date:'2026-01-24',amount:11000,cat:'Manure (FYM)',note:'4 vehicles (407) of FYM'},
+  {id:'sat-014',date:'2026-01-24',amount:15000,cat:'Salary',payee:'Shrimanbhau',note:'Salary',flag:'Written 24/01/25 — read as 2026'},
+  {id:'sat-015',date:'2026-01-31',amount:2500,cat:'Daily wages',note:'Daily wages'},
+  {id:'sat-016',date:'2026-01-31',amount:2350,cat:'Fertilizer',note:'Potassium hydroxide 5 kg + humic acid 1 kg + cloves 2 pair',flag:'Written 31/01/25 — read as 2026'},
+  {id:'sat-017',date:'2026-02-01',amount:900,cat:'Plants & saplings',note:'12 rose plants @ Rs 75'},
+  {id:'sat-018',date:'2026-02-04',amount:700,cat:'Pesticide',note:'Pheromone traps'},
+  {id:'sat-019',date:'2026-02-06',amount:3900,cat:'Electricity',payee:'MSEB',note:'MSEB electric connection',flag:'Written 06/02/27 — read as 2026'},
+  {id:'sat-020',date:'2026-02-08',amount:5000,cat:'Salary',payee:'Shrimanbhau',note:'Salary',flag:'Written 08/02/27 — read as 2026'},
+  {id:'sat-021',date:'2026-02-08',amount:2430,cat:'Electricity',payee:'MSEB',note:'MSEB application'},
+  {id:'sat-022',date:'2026-02-08',amount:1300,cat:'Electricity',payee:'MSEB',note:'MSEB application — other expenses'},
+  {id:'sat-023',date:'2026-02-10',amount:5000,cat:'Tools & equipment',note:'Pump'},
+  {id:'sat-024',date:'2026-02-13',amount:3500,cat:'Daily wages',note:'Daily wages labour payment',flag:'Written 13/02/25 — read as 2026'},
+  {id:'sat-025',date:'2026-02-16',amount:4800,cat:'Tools & equipment',note:'Two drums + plastic net'},
+  {id:'sat-026',date:'2026-02-21',amount:6500,cat:'Daily wages',payee:'MN',note:'Daily wages',flag:'Written 21/02/25 — read as 2026'},
+  {id:'sat-027',date:'2026-02-21',amount:5000,cat:'Salary',payee:'Shrimanbhau',note:'Salary',flag:'No date on the original line — placed after 21/02'},
+  {id:'sat-028',date:'2026-02-21',amount:2000,cat:'Irrigation',note:'Final payment towards drip irrigation',flag:'No date on the original line — placed after 21/02'},
+  {id:'sat-029',date:'2026-02-21',amount:2500,cat:'Daily wages',note:'Daily wages labour payment',flag:'No date on the original line — placed after 21/02'},
+  {id:'sat-030',date:'2026-02-24',amount:3250,cat:'Daily wages',note:'Daily wages labour payment'},
+  {id:'sat-031',date:'2026-03-05',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary',flag:'Written 050326'},
+  {id:'sat-032',date:'2026-03-17',amount:3000,cat:'Daily wages',note:'Daily wages',flag:'Written 17/03/25 — read as 2026'},
+  {id:'sat-033',date:'2026-03-17',amount:800,cat:'Tools & equipment',note:'Spray pump repairing',flag:'Written 17/03/25 — read as 2026'},
+  {id:'sat-034',date:'2026-03-17',amount:600,cat:'Seeds',note:'Seed',flag:'Date taken from the line above'},
+  {id:'sat-035',date:'2026-03-30',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary'},
+  {id:'sat-036',date:'2026-03-30',amount:2750,cat:'Daily wages',note:'Labour payment'},
+  {id:'sat-037',date:'2026-04-10',amount:30000,cat:'Plants & saplings',note:'Mango plantation'},
+  {id:'sat-038',date:'2026-04-11',amount:3650,cat:'Other',payee:'Maroti Gotmare',note:'Cleared all outstanding'},
+  {id:'sat-039',date:'2026-04-12',amount:10000,cat:'Salary',payee:'Shrimanbhau',note:'Salary'},
+  {id:'sat-040',date:'2026-04-18',amount:3625,cat:'Daily wages',note:'Daily wages'},
+  {id:'sat-041',date:'2026-04-24',amount:25536,cat:'Fertilizer',note:'Sprang products'},
+  {id:'sat-042',date:'2026-04-27',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary for May'},
+  {id:'sat-043',date:'2026-05-13',amount:42000,cat:'Livestock',note:'Cow'},
+  {id:'sat-044',date:'2026-05-13',amount:450,cat:'Tools & equipment',note:'Hose pipe'},
+  {id:'sat-045',date:'2026-05-13',amount:750,cat:'Pesticide',note:'Rodamil + cypermethrin',flag:'Date taken from the line above'},
+  {id:'sat-046',date:'2026-05-14',amount:2200,cat:'Daily wages',note:'Daily wages'},
+  {id:'sat-047',date:'2026-05-23',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary'},
+  {id:'sat-048',date:'2026-05-24',amount:2500,cat:'Tools & equipment',note:'Pipe + spray gun + secateur'},
+  {id:'sat-049',date:'2026-06-08',amount:2500,cat:'Daily wages',note:'Daily wages for 10 days'},
+  {id:'sat-050',date:'2026-06-15',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary for the month of July 2026'},
+  {id:'sat-051',date:'2026-06-27',amount:10200,cat:'Daily wages',note:'Labour payment',flag:'Written 27/0/26 — month read as June'},
+  {id:'sat-052',date:'2026-06-27',amount:1500,cat:'Seeds',note:'Marigold seed'},
+  {id:'sat-053',date:'2026-07-07',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary for the month of Aug 26'},
+  {id:'sat-054',date:'2026-07-11',amount:32000,cat:'Plants & saplings',payee:'Manoj Jawandia, Katol',note:'200 orange plants @ Rs 160'},
+  {id:'sat-055',date:'2026-07-14',amount:5000,cat:'Daily wages',note:'Daily wages labour'},
+  {id:'sat-056',date:'2026-07-17',amount:4332,cat:'Fertilizer',note:'13:0:45 25 kg + phosphoric acid 20 kg'},
+  {id:'sat-057',date:'2026-07-20',amount:2400,cat:'Plants & saplings',payee:'ICAR Nagpur',note:'20 mosambi plants for gap filling'},
+  {id:'sat-058',date:'2026-07-21',amount:5500,cat:'Fertilizer',note:'Plant biomix for the orange crop'},
+  {id:'sat-059',date:'2026-07-21',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary for the month of Sept 26'},
+  {id:'sat-060',date:'2026-07-31',amount:7000,cat:'Transport',note:'Bamboo purchase and logistics'},
+  {id:'sat-061',date:'2026-08-07',amount:13000,cat:'Daily wages',note:'Daily wages labour'},
+  {id:'sat-062',date:'2026-08-08',amount:1600,cat:'Plants & saplings',note:'Plants'},
+  {id:'sat-063',date:'2026-08-09',amount:17910,cat:'Fertilizer',note:'Outstanding bills for fertiliser and pesticides'},
+  {id:'sat-064',date:'2026-08-14',amount:10000,cat:'Salary',payee:'Shrimanbhau',note:'Salary for the month of October 26'},
+  {id:'sat-065',date:'2026-08-17',amount:5000,cat:'Fertilizer',payee:'Bhakte',note:'Bio mix'},
+  {id:'sat-066',date:'2026-08-21',amount:2100,cat:'Tools & equipment',note:'Net'},
+  {id:'sat-067',date:'2026-08-21',amount:1450,cat:'Pesticide',note:'Ayurvedic medicines'},
+  {id:'sat-068',date:'2026-08-21',amount:315,cat:'Pesticide',note:'Bio Reach'},
+  {id:'sat-069',date:'2026-08-25',amount:8000,cat:'Salary',payee:'Shrimanbhau',note:'Salary'},
+  {id:'sat-070',date:'2026-08-25',amount:4500,cat:'Daily wages',note:'Daily wages labour payment'},
+  {id:'sat-071',date:'2026-09-03',amount:5500,cat:'Farm labour',note:'Plantation of mosambi plants'},
+  {id:'sat-072',date:'2026-09-06',amount:2000,cat:'Daily wages',note:'Daily wages labour payment'},
+  {id:'sat-073',date:'2026-09-06',amount:18000,cat:'Salary',payee:'Shrimanbhau',note:'Salary'}];
+function seedExpenses(){
+  const have={}; (S.expenses||[]).forEach(e=>have[e.id]=1);
+  const gone=S.tomb||{}; let n=0;
+  SEED_EXPENSES.forEach(x=>{ if(have[x.id]||gone[x.id]) return;
+    S.expenses.push(Object.assign({mode:'Cash',byId:''},x,{u:SEED_U})); n++; });
+  if(n){ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
+  return n;
+}
+
 function seedIfNew(){
   if(S.seeded) return;
   if((S.products||[]).length || (S.sellers||[]).length){ S.seeded=true; return; }
@@ -286,7 +387,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const asFile=()=>{ try{ return !/^https?:$/.test(location.protocol); }catch(e){ return false; } };
 const notSaved=r=>!!(S.sheetUrl && r && r.id && Number(r.u||0)!==Number((S.clean||{})[r.id]));
 const R=n=>Math.round((Number(n)||0)*100)/100;
-const money=n=>'₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
+const money=n=>{const v=Math.round(Number(n)||0); return (v<0?'-₹':'₹')+Math.abs(v).toLocaleString('en-IN');};
 /* the local calendar date - NOT the UTC one. India is 5½ hours ahead, so
    a UTC date filed anything before 5:30am under yesterday, and the whole
    of the 1st before 5:30am under last month. */
@@ -294,7 +395,7 @@ function ymd(d){ d=d||new Date();
   const p=n=>(n<10?'0':'')+n;
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 const today=()=>ymd();
-const dAgo=d=>Math.round((Date.now()-new Date(d+'T00:00').getTime())/864e5);
+const dAgo=d=>Math.floor((Date.now()-new Date(d+'T00:00').getTime())/864e5);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=(n,w)=>String(n).padStart(w,'0');
 const $=id=>document.getElementById(id);
@@ -353,10 +454,17 @@ function showErrs(map){ /* {inputId: message} */
 }
 /* the person behind a row - always taken from a Sold by / Received by pick.
    One shared file, so the picked name is the only record of who did it. */
-function byPicker(id,label){
+function byPicker(id,label,sel){
   if(!S.sellers.length) return `<div class="warn">Add at least one person in Admin → Order takers first.</div>`;
+  /* For a NEW entry the first person is fine as the default - that is how it
+     has always worked. But when we are re-opening something that already names
+     somebody, and that somebody is no longer in the list, a plain <select>
+     quietly reports whoever is first and silently re-attributes the entry.
+     There we make the app ask instead of guess. */
+  const ask = (sel!==undefined) && !S.sellers.some(x=>x.id===sel);
   return `<label>${label} <span class="req">*</span></label>
-    <select id="${id}">${S.sellers.map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.code)}</option>`).join('')}</select>`;
+    <select id="${id}">${ask?'<option value="">— choose —</option>':''}${
+      S.sellers.map(x=>`<option value="${x.id}"${sel===x.id?' selected':''}>${esc(x.name)} · ${esc(x.code)}</option>`).join('')}</select>`;
 }
 function nameOf(id){ const x=S.sellers.find(y=>y.id===id); return x?x.name:''; }
 function codeOf(id){ const x=S.sellers.find(y=>y.id===id); return x?x.code:''; }
@@ -375,7 +483,7 @@ const oCost=o=>o.items.reduce((s,i)=>{
   if(i.cost!==undefined && i.cost!==null) return s+i.qty*(+i.cost||0);
   const p=S.products.find(x=>x.id===i.pid); return s+i.qty*(p?+p.cost||0:0); },0);
 const billed=c=>S.orders.filter(o=>o.custId===c&&o.status!=='Cancelled').reduce((s,o)=>s+oTotal(o),0);
-const paid=c=>S.payments.filter(p=>p.custId===c).reduce((s,p)=>s+p.amount,0);
+const paid=c=>S.payments.filter(p=>p.custId===c).reduce((s,p)=>s+(+p.amount||0),0);
 const dues=c=>R(billed(c)-paid(c));
 const totalDues=()=>R(S.customers.reduce((s,c)=>s+Math.max(0,dues(c.id)),0));
 /* Payments are applied to the oldest bill first, the way a shop ledger
@@ -393,19 +501,25 @@ function openBills(c){
 const oldestUnpaid=c=>{ const b=openBills(c); return b.length?b[0].o:null; };
 /* how much of THIS order is still owed, oldest-first */
 function orderDue(o){ const b=openBills(o.custId).find(x=>x.o.id===o.id); return b?b.due:0; }
-function lateDues(){return R(S.customers.reduce((s,c)=>{const d=dues(c.id);if(d<=0)return s;const o=oldestUnpaid(c.id);return s+((o&&dAgo(o.date)>7)?d:0);},0));}
-const cashIn=()=>R(S.payments.reduce((s,p)=>s+p.amount,0)-S.expenses.reduce((s,e)=>s+e.amount,0));
+/* Age each unpaid BILL, not the customer. A man who owes ₹500 from ten days
+   ago and ₹50,000 from this morning is ₹500 late, not ₹50,500. */
+function lateDues(){ return R(S.customers.reduce((s,c)=>
+  s+openBills(c.id).reduce((t,b)=>t+(dAgo(b.o.date)>7?b.due:0),0),0)); }
+const cashIn=()=>R(S.payments.reduce((s,p)=>s+(+p.amount||0),0)-expAll());
 const salesOn=d=>R(S.orders.filter(o=>o.date===d&&o.status!=='Cancelled').reduce((s,o)=>s+oTotal(o),0));
-const mKey=d=>(d||today()).slice(0,7);
-const inMonth=d=>mKey(d)===mKey();
+/* mKey() with no argument still means "this month"; mKey('') means "no month",
+   so an entry with no date is no longer silently counted into the current one. */
+const mKey=(d=today())=>String(d||'').slice(0,7);
+const inMonth=d=>!!d && mKey(d)===mKey(today());
 const salesMonth=()=>R(S.orders.filter(o=>inMonth(o.date)&&o.status!=='Cancelled').reduce((s,o)=>s+oTotal(o),0));
 const cogsMonth=()=>R(S.orders.filter(o=>inMonth(o.date)&&o.status!=='Cancelled').reduce((s,o)=>s+oCost(o),0));
-const expMonth=()=>R(S.expenses.filter(e=>inMonth(e.date)).reduce((s,e)=>s+e.amount,0));
+const expMonth=()=>R(S.expenses.filter(e=>inMonth(e.date)).reduce((s,e)=>s+(+e.amount||0),0));
+const expAll=()=>R(S.expenses.reduce((s,e)=>s+(+e.amount||0),0));
 const profitMonth=()=>R(salesMonth()-cogsMonth()-expMonth());
 function stockLeft(pid){const p=S.products.find(x=>x.id===pid);if(!p)return 0;
   const sold=S.orders.filter(o=>o.status!=='Cancelled').reduce((s,o)=>s+o.items.filter(i=>i.pid===pid).reduce((a,i)=>a+i.qty,0),0);
   return R((p.stock||0)-sold);}
-const stockValue=()=>R(S.products.reduce((s,p)=>s+Math.max(0,stockLeft(p.id))*p.cost,0));
+const stockValue=()=>R(S.products.reduce((s,p)=>s+Math.max(0,stockLeft(p.id))*(+p.cost||0),0));
 /* A produce's story in three numbers:
      in godown  = everything brought in, minus what has actually gone out
      promised   = taken in orders that are not delivered yet
@@ -747,7 +861,7 @@ async function mDiag(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
-const APP_BUILD='2026-09-16d';     /* shown in Admin, so you can tell which file a phone has */
+const APP_BUILD='2026-09-17a';     /* shown in Admin, so you can tell which file a phone has */
 
 /* ── the readable tabs fill themselves ──
    The Sheet rewrites its seven readable tabs at most once every 3 minutes,
@@ -807,9 +921,10 @@ async function quietTabs(){
     const r=await jsonp(S.sheetUrl+'?tabs=1&since='+(Number(S.since)||0),40000);
     if(r&&r.ok){
       if(r.data){ mergeDown(r.data); markClean(r.data,[],null); }
-      S.tabsWaiting=false; S.tabsAt=Date.now();
+      if(r.tabsDone!==false){ S.tabsWaiting=false; S.tabsAt=Date.now(); }
+      else tabTimer=setTimeout(quietTabs,60000);   /* Sheet was busy - try later */
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
-      render();
+      if(!typing()) render();
     } else tabTimer=setTimeout(quietTabs,60000);
   }catch(e){ tabTimer=setTimeout(quietTabs,60000); }   /* no signal - try again later */
 }
@@ -821,9 +936,12 @@ async function tidySheet(){
   try{
     const r=await jsonp(S.sheetUrl+'?tabs=1&since='+(Number(S.since)||0),40000);
     if(r&&r.ok){ if(r.data){ mergeDown(r.data); markClean(r.data,[],null); }
-      S.tabsWaiting=false; S.tabsAt=Date.now();
+      const done=(r.tabsDone!==false);
+      if(done){ S.tabsWaiting=false; S.tabsAt=Date.now(); }
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
-      toast('The Sheet tabs are up to date ✅'); render();
+      toast(done?'The Sheet tabs are up to date ✅'
+                :'The Sheet was busy just now — it will fill them shortly');
+      render();
     } else toast('Could not update the tabs');
   }catch(e){ toast('Could not reach the Sheet'); }
 }
@@ -837,7 +955,7 @@ async function sync(loud,pull){
   syncing=true; lastErr=''; setSync('working'); if(loud) render();
   const jit=()=>Math.floor(Math.random()*600);
   const waits=[0,700+jit(),1900+jit(),4200+jit(),8000+jit()];
-  let ok=false, kind='', sentAny=false;
+  let ok=false, kind='', sentAny=false, sheetSaid='';
   try{
     for(let a=0; a<waits.length && !ok; a++){
       /* a busy Sheet is worth waiting out; no signal is not - say so quickly
@@ -879,7 +997,11 @@ async function sync(loud,pull){
           let body=null;
           try{ body=JSON.parse(txt); }catch(e){ body=null; }
           if(body && body.ok && body.data){ out=body; }
-          else if(body && body.ok===false){ lastErr='the Sheet reported a problem'; kind='busy'; continue; }
+          else if(body && body.ok===false){
+            /* The connector answered and named the trouble - show that, and do
+               not send the farm off to re-paste code that is already correct. */
+            sheetSaid=String(body.error||'').slice(0,160);
+            lastErr='the Sheet reported a problem'; kind='busy'; continue; }
           else if(/^\s*ok/i.test(txt)){
             /* An older connector is installed in the Sheet: it only replies
                "ok" and has no way to answer back. Say so plainly instead of
@@ -932,15 +1054,26 @@ async function sync(loud,pull){
     if(loud) toast(ok?'Up to date ✅'
       :kind==='old'?'Your Google Sheet still has the old connector — see Admin.'
       :kind==='net'?'No internet just now. Everything is safe on this phone and will save by itself.'
+      :sheetSaid?('The Sheet says: '+sheetSaid)
       :'The Sheet is busy — '+pending+' still to save. It will keep trying.');
+    if(sheetSaid) lastErr=sheetSaid;
   }catch(e){ setSync('fail'); lastErr=String(e.message||e); if(loud) toast('Could not reach the Sheet'); }
   syncing=false;
-  render();
+  /* Redrawing rebuilds every box on the screen. If a finger is in one of them,
+     that is somebody's half-typed UPI id or search - leave it alone and catch
+     up on the next draw. */
+  if(!typing()) render();
   if(wantAgain){ wantAgain=false; setTimeout(()=>sync(false,true),150); }
   else if(!ok) setTimeout(()=>{ if(!syncing && countPending()) sync(false,true); }, 45000);
   return ok;
 }
 const syncNow=loud=>sync(loud,true);
+function typing(){
+  const a=document.activeElement;
+  if(!a) return false;
+  if(!/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+  return $('main').contains(a);      /* inside a window is fine - those are not redrawn */
+}
 
 /* every save queues a confirmed send, batched so typing does not spam it */
 function pushSheet(){
@@ -988,6 +1121,10 @@ function needAdmin(fn){
   pinThen=fn;                     /* ask for the code, then do this again */
   mPin(true); return false;
 }
+/* If the code sheet is closed without a code, forget what was waiting.
+   Otherwise the next person to unlock Admin would be dropped into somebody
+   else's half-finished wastage entry. */
+function dropPin(){ pinThen=null; }
 const lockIc=()=>isAdmin()?'':'🔒 ';
 
 function mPin(forAct){
@@ -1001,8 +1138,9 @@ function mPin(forAct){
 }
 function tryPin(){
   if(val('pinIn')!==String(S.farm.pin)){ toast('Wrong code'); return; }
-  adminOK=true; shut();
-  if(pinThen){ const f=pinThen; pinThen=null; setTimeout(f,60); render(); }
+  const f=pinThen;              /* take it BEFORE shut(), which forgets it */
+  pinThen=null; adminOK=true; shut();
+  if(f){ setTimeout(f,60); render(); }
   else go('setup');
 }
 function go(v){
@@ -1083,20 +1221,19 @@ function privPaint(){
 }
 async function privCheck(){
   let bad=false;
-  try{ localStorage.setItem('__fbt','1'); localStorage.removeItem('__fbt'); }
+  try{ localStorage.setItem('__fbt','1');
+       if(localStorage.getItem('__fbt')!=='1') bad=true;   /* accepted it, then threw it away */
+       localStorage.removeItem('__fbt'); }
   catch(e){ bad=true; }                       /* storage blocked outright */
-  if(!bad && navigator.storage && navigator.storage.estimate){
-    try{ const q=Number((await navigator.storage.estimate()).quota)||0;
-      if(q && q < 3e8) bad=true;              /* private windows get a tiny allowance */
-    }catch(e){}
-  }
   if(!bad){
-    /* if this phone has been here before, the flag written last time survived */
+    /* was anything written in an earlier visit still here when we arrived? */
     try{
-      if(localStorage.getItem('fbSeen')) { /* fine */ }
-      else localStorage.setItem('fbSeen','1');
+      if(!localStorage.getItem('fbSeen')) localStorage.setItem('fbSeen','1');
     }catch(e){ bad=true; }
   }
+  /* Deliberately NOT judging by how much storage the phone reports free: a
+     cheap phone with a full disk looks exactly like a private window, and
+     shouting at that farm would stop them using the app at all. */
   privLoud=bad; privPaint();
 }
 
@@ -1104,8 +1241,102 @@ function render(){ killCharts(); privPaint(); updatePaint();
   $('hName').textContent=S.farm.name||'FarmBook';
   $('hDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
   setSync(true);
-  ({home:vHome,orders:vOrders,stock:vStock,money:vMoney,books:vBooks,setup:vSetup}[V])();
+  ({home:vHome,orders:vOrders,stock:vStock,spends:vSpends,money:vMoney,books:vBooks,setup:vSetup}[V])();
 }
+
+/* ---------- SPENDS ---------- */
+let spF={month:'',cat:'',q:''};
+const expSorted=()=>S.expenses.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1));
+const monthKey=d=>String(d||'').slice(0,7);
+const monthName=k=>{ if(!k) return 'No date on these';
+  const [y,m]=String(k).split('-');
+  const d=new Date(+y,+m-1,1); if(isNaN(d)) return 'No date on these';
+  return d.toLocaleDateString('en-IN',{month:'long',year:'numeric'}); };
+function expFiltered(){
+  const q=spF.q.trim().toLowerCase();
+  return expSorted().filter(e=>
+    (!spF.month || monthKey(e.date)===spF.month) &&
+    (!spF.cat   || e.cat===spF.cat) &&
+    (!q || ((e.note||'')+' '+(e.payee||'')+' '+(e.cat||'')).toLowerCase().includes(q)));
+}
+function setSpF(k,v){ spF[k]=v; render(); }
+
+function vSpends(){
+  const all=expSorted(), rows=expFiltered();
+  const sum=l=>R(l.reduce((a,e)=>a+(+e.amount||0),0));
+  const months=[...new Set(all.map(e=>monthKey(e.date)))].sort().reverse();
+  const thisM=sum(all.filter(e=>inMonth(e.date)));
+  const shown=sum(rows);
+  const byCat={}; rows.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+(+e.amount||0));
+  const cats=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]);
+  const top=cats.length?cats[0]:'';
+  const filtered=!!(spF.month||spF.cat||spF.q);
+  const flags=all.filter(e=>e.flag).length;
+
+  /* month by month, so the page reads like the owner's own diary */
+  const groups={}; rows.forEach(e=>{ const k=monthKey(e.date); (groups[k]=groups[k]||[]).push(e); });
+  const gkeys=Object.keys(groups).sort().reverse();
+
+  $('main').innerHTML=refreshBar()+`<div class="pt">Spends</div>
+    <div class="ps">Every rupee that has gone out of the farm</div>
+
+    <div class="g2">
+      <div class="tile"><div class="ic o">₹</div><div class="v n">${money(thisM)}</div><div class="l">This month</div></div>
+      <div class="tile"><div class="ic g">📒</div><div class="v n">${money(sum(all))}</div><div class="l">All time · ${all.length} entries</div></div>
+    </div>
+
+    <button class="b o w" style="margin-top:12px" onclick="mExpense()">＋ Add a spend</button>
+
+    <div class="card" style="margin-top:12px"><h3>Find a spend</h3>
+      <div class="two">
+        <div><label>Month</label><select onchange="setSpF('month',this.value)">
+          <option value="">All months</option>
+          ${months.map(k=>`<option value="${k}"${spF.month===k?' selected':''}>${monthName(k)}</option>`).join('')}
+        </select></div>
+        <div><label>Kind</label><select onchange="setSpF('cat',this.value)">
+          <option value="">All kinds</option>
+          ${EXPCATS.filter(c=>all.some(e=>e.cat===c)).map(c=>`<option${spF.cat===c?' selected':''}>${c}</option>`).join('')}
+        </select></div></div>
+      <label>Search</label>
+      <input value="${esc(spF.q)}" placeholder="name, or what it was for" onchange="setSpF('q',this.value)">
+      ${filtered?`<button class="b gh w" style="margin-top:9px" onclick="spF={month:'',cat:'',q:''};render()">Clear the filters</button>`:''}
+    </div>
+
+    ${rows.length?`<div class="card"><h3>${filtered?'What you are looking at':'Where the money went'}</h3>
+      <div class="cs">${money(shown)} across ${rows.length} entr${rows.length===1?'y':'ies'}${top?' · most of it on '+esc(top):''}</div>
+      <table class="tb" style="margin-top:8px">
+        ${cats.map(c=>{const pc=shown?Math.round(byCat[c]/shown*100):0; return `<tr>
+          <td style="width:42%">${esc(c)}</td>
+          <td><div style="background:var(--green-l);border-radius:5px;height:9px;overflow:hidden">
+            <div style="background:var(--green);height:9px;width:${Math.max(3,pc)}%"></div></div></td>
+          <td class="r n" style="white-space:nowrap">${money(byCat[c])}<span style="color:var(--muted)"> · ${pc}%</span></td></tr>`;}).join('')}
+      </table></div>`:''}
+
+    ${gkeys.length?gkeys.map(k=>`<div class="card pad0">
+        <div class="row" style="background:var(--green-l)">
+          <div class="m"><b>${monthName(k)}</b><span>${groups[k].length} entr${groups[k].length===1?'y':'ies'}</span></div>
+          <div class="e"><b class="n">${money(sum(groups[k]))}</b></div></div>
+        ${groups[k].map(e=>`<div class="row tap" onclick="mExpense('${e.id}')">
+          <div class="av">${expIc(e.cat)}</div>
+          <div class="m"><b>${esc(e.note||e.cat)}</b>
+            <span>${esc(niceDate(e.date))} · ${esc(e.cat)}${e.payee?' · '+esc(e.payee):''}${e.byId&&nameOf(e.byId)?' · '+esc(nameOf(e.byId)):''}</span></div>
+          <div class="e"><b class="n">${money(e.amount)}</b>${e.flag?'<span class="pill new">check date</span>':''}</div>
+        </div>`).join('')}
+      </div>`).join('')
+      :`<div class="empty"><div class="em">🧾</div><h3>${filtered?'Nothing matches':'No spends yet'}</h3>
+        <p>${filtered?'Try a different month or kind.':'Add the first one and it shows up here.'}</p></div>`}
+
+    ${flags?`<div class="note" style="margin-top:12px">📅 <b>${flags} entr${flags===1?'y'
+      :'ies'} had an unclear date</b> in the original list — the year or month looked like a slip of the pen.
+      They are marked <span class="pill new">check date</span> above. Tap one to correct it.</div>`:''}
+
+    <div class="hint" style="margin-top:12px">Spends feed the profit on the Books page: sales, minus what the fruit
+      cost you, minus everything here.</div>`;
+}
+const EXPIC={'Salary':'👤','Daily wages':'🧑‍🌾','Farm labour':'🧑‍🌾','Seeds':'🌱','Plants & saplings':'🌳',
+  'Fertilizer':'🧪','Pesticide':'🧴','Manure (FYM)':'🪱','Irrigation':'💧','Livestock':'🐄',
+  'Tools & equipment':'🔧','Transport':'🚚','Fuel':'⛽','Packing':'📦','Electricity':'💡','Rent':'🏠'};
+const expIc=c=>EXPIC[c]||'🧾';
 
 /* ---------- STOCK ---------- */
 function vStock(){
@@ -1152,7 +1383,7 @@ function vStock(){
 
     ${S.stockLogs.length?`<div class="card"><h3>Recent stock changes</h3><div class="cs">Newest first</div>
       <div class="sx"><table class="tb"><tr><th>Date</th><th>Produce</th><th class="r">Change</th><th>Why</th><th>By</th></tr>
-      ${S.stockLogs.slice().reverse().slice(0,12).map(g=>`<tr><td>${niceDate(g.date)}</td><td>${esc(g.name)}</td>
+      ${S.stockLogs.slice().reverse().slice(0,12).map(g=>`<tr><td>${esc(niceDate(g.date))}</td><td>${esc(g.name)}</td>
         <td class="r" style="color:${g.qty<0?'var(--red)':'var(--green)'}">${g.qty>0?'+':''}${g.qty} ${esc(g.unit||'')}</td>
         <td>${esc(g.why||g.kind||'')}</td><td>${esc(nameOf(g.byId)||g.who||'—')}</td></tr>`).join('')}
       </table></div></div>`:''}
@@ -1236,8 +1467,9 @@ function vHome(){
       scales:{x:{grid:{color:cvar('--line')},border:{display:false},ticks:{maxTicksLimit:4,callback:v=>'₹'+(v>=1000?v/1000+'k':v)}},y:{grid:{display:false}}}}}));
 }
 function ageBuckets(){ const b=[{l:'Not due',v:0},{l:'1–7d',v:0},{l:'8–15d',v:0},{l:'16–30d',v:0},{l:'30d+',v:0}];
-  S.customers.forEach(c=>{const d=dues(c.id);if(d<=0)return;const o=oldestUnpaid(c.id);const a=o?dAgo(o.date):0;
-    b[a<=0?0:a<=7?1:a<=15?2:a<=30?3:4].v+=d;}); return b; }
+  S.customers.forEach(c=>openBills(c.id).forEach(x=>{ const a=dAgo(x.o.date);
+    b[a<=0?0:a<=7?1:a<=15?2:a<=30?3:4].v+=x.due; }));
+  b.forEach(x=>x.v=R(x.v)); return b; }
 function topProduce(){ const m={};
   S.orders.filter(o=>o.status!=='Cancelled').forEach(o=>o.items.forEach(i=>{
     const p=S.products.find(x=>x.id===i.pid);
@@ -1283,7 +1515,7 @@ function vOrders(){
 function vMoney(){
   const rows=S.customers.map(c=>({c,d:dues(c.id),o:oldestUnpaid(c.id)})).filter(r=>r.d>0)
     .sort((a,b)=>(b.o?dAgo(b.o.date):0)-(a.o?dAgo(a.o.date):0));
-  $('main').innerHTML=`<div class="pt">Money</div><div class="ps">Who owes you, and what you spent</div>
+  $('main').innerHTML=refreshBar()+`<div class="pt">Money</div><div class="ps">Who owes you, and what you spent</div>
     <div class="g2" style="margin-bottom:12px">
       <div class="tile"><div class="v n">${money(totalDues())}</div><div class="l">To collect</div></div>
       <div class="tile"><div class="ic r">!</div><div class="v n" style="color:var(--red)">${money(lateDues())}</div><div class="l">Late (7+ days)</div></div>
@@ -1309,15 +1541,16 @@ function vMoney(){
 /* ---------- BOOKS ---------- */
 function vBooks(){
   const sales=salesMonth(), cogs=cogsMonth(), exp=expMonth(), gp=R(sales-cogs), np=R(gp-exp);
-  const cats={}; S.expenses.filter(e=>inMonth(e.date)).forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amount);
+  const cats={}; S.expenses.filter(e=>inMonth(e.date)).forEach(e=>cats[e.cat]=(cats[e.cat]||0)+(+e.amount||0));
+  const thisMonth=new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'});
   const bcats=Object.keys(S.budgets).filter(k=>S.budgets[k]>0);
-  $('main').innerHTML=`<div class="pt">Books</div><div class="ps">This month's profit, budget and ledgers</div>
-    <div class="card"><h3>Profit this month</h3><div class="cs">Simple and honest</div>
+  $('main').innerHTML=refreshBar()+`<div class="pt">Books</div><div class="ps">This month's profit, budget and ledgers</div>
+    <div class="card"><h3>Profit — ${thisMonth}</h3><div class="cs">This month only</div>
       <table class="tb">
         <tr><td>Sales</td><td class="r n">${money(sales)}</td></tr>
         <tr><td>Cost of produce sold</td><td class="r n">− ${money(cogs)}</td></tr>
         <tr><td><b>Gross profit</b></td><td class="r n"><b>${money(gp)}</b></td></tr>
-        <tr><td>Expenses</td><td class="r n">− ${money(exp)}</td></tr>
+        <tr><td>Spends in ${thisMonth}</td><td class="r n">− ${money(exp)}</td></tr>
         <tr><td><b>Net profit</b></td><td class="r n"><b style="color:${np>=0?'var(--green)':'var(--red)'}">${money(np)}</b></td></tr>
       </table>
       <div class="cs" style="margin-top:8px">Margin: <b>${sales?Math.round(gp/sales*100):0}%</b></div></div>
@@ -1327,16 +1560,19 @@ function vBooks(){
         <div class="legend"><span><i style="background:${cvar('--green')}"></i>Budget</span><span><i style="background:${cvar('--orange')}"></i>Spent</span></div>`
         :`<div class="cempty" style="height:80px">No budgets set. <button class="b gh s" style="margin-left:6px" onclick="go('setup')">Set budgets</button></div>`}</div>
 
-    <div class="card"><h3>Cash book</h3><div class="cs">Money in and out</div>
+    <div class="card"><h3>Cash book — everything so far</h3><div class="cs">Not this month: every entry since the books began</div>
       <table class="tb">
-        <tr><td>Money received from customers</td><td class="r n">${money(S.payments.reduce((s,p)=>s+p.amount,0))}</td></tr>
-        <tr><td>Money spent</td><td class="r n">− ${money(S.expenses.reduce((s,e)=>s+e.amount,0))}</td></tr>
-        <tr><td><b>Cash in hand</b></td><td class="r n"><b>${money(cashIn())}</b></td></tr>
-      </table></div>
+        <tr><td>Money received from customers (all time)</td><td class="r n">${money(S.payments.reduce((s,p)=>s+(+p.amount||0),0))}</td></tr>
+        <tr><td>Spends (all time)</td><td class="r n">− ${money(expAll())}</td></tr>
+        <tr><td><b>Received minus spent</b></td><td class="r n"><b style="color:${cashIn()>=0?'var(--green)':'var(--red)'}">${money(cashIn())}</b></td></tr>
+      </table>
+      <div class="hint" style="margin-top:9px">This is not the cash in your box. It counts only what this app has been
+        told about, and the farm's own money that started it off was never entered — so while the orchard is young and
+        the spending is all planting, this figure is meant to be negative.</div></div>
 
     <div class="eb">Customer ledgers</div>
     ${S.customers.length?`<div class="card pad0">`+S.customers.map(c=>`<div class="row tap" onclick="mLedger('${c.id}')">
-        <div class="av id">${esc(c.code)}</div><div class="m"><b>${esc(c.name)}</b><span>${TYPES[c.code[0]]||''} · ${esc(c.mobile||'')}</span></div>
+        <div class="av id">${esc(c.code)}</div><div class="m"><b>${esc(c.name)}</b><span>${TYPES[(c.code||'')[0]]||''} · ${esc(c.mobile||'')}</span></div>
         <div class="e"><b class="n">${money(dues(c.id))}</b><span class="pill ${dues(c.id)>0?'new':'ok'}">${dues(c.id)>0?'pending':'clear'}</span></div></div>`).join('')+`</div>`
       :`<div class="card"><div class="empty" style="padding:20px"><p style="margin:0">No customers yet.</p></div></div>`}
 
@@ -1404,7 +1640,7 @@ function vSetup(){
         </table></div>
         <div class="hint">Left = everything brought in, minus every order that is not cancelled. Cancel an order and its stock comes straight back.</div>`:''}
       ${S.stockLogs.length?`<div class="sx"><table class="tb"><tr><th>Date</th><th>Produce</th><th class="r">Change</th><th>Why</th><th>By</th><th></th></tr>
-        ${S.stockLogs.slice().reverse().slice(0,30).map(g=>`<tr><td>${niceDate(g.date)}</td><td>${esc(g.name)}</td>
+        ${S.stockLogs.slice().reverse().slice(0,30).map(g=>`<tr><td>${esc(niceDate(g.date))}</td><td>${esc(g.name)}</td>
           <td class="r" style="color:${g.qty<0?'var(--red)':'var(--green)'}">${g.qty>0?'+':''}${g.qty} ${esc(g.unit||'')}</td>
           <td>${esc(g.why||g.kind||'')}${g.note?' — '+esc(g.note):''}</td><td>${esc(nameOf(g.byId)||g.who||'—')}</td>
           <td class="r"><button class="b gh s" title="Undo this entry" onclick="undoStock('${g.id}')">✕</button></td></tr>`).join('')}
@@ -1414,14 +1650,14 @@ function vSetup(){
 
     <div class="card"><h3>Customers</h3><div class="cs">Auto numbered — R-0001 retailer, W-0001 wholesaler, H household, C corporate</div>
       ${S.customers.length?S.customers.map(c=>`<div class="row tap" onclick="mCustomer('${c.id}')"><div class="av id">${esc(c.code)}</div>
-        <div class="m"><b>${esc(c.name)}</b><span>${TYPES[c.code[0]]||''} · ${esc(c.mobile||'no mobile')}</span></div>
+        <div class="m"><b>${esc(c.name)}</b><span>${TYPES[(c.code||'')[0]]||''} · ${esc(c.mobile||'no mobile')}</span></div>
         <div class="e"><b class="n" ${dues(c.id)>0?'style="color:var(--orange-d)"':''}>${money(Math.max(0,dues(c.id)))}</b><span class="pill grey">due</span></div></div>`).join(''):'<div class="cs">None added yet.</div>'}
       <button class="b o w" style="margin-top:12px" onclick="mCustomer()">＋ Add customer</button>
       <div class="hint">Wholesalers (W) and companies (C) are offered your wholesale price automatically.</div></div>
 
     <div class="card"><h3>Monthly budgets</h3><div class="cs">Set a limit per kind of spending</div>
       ${EXPCATS.map(c=>`<div class="two" style="align-items:center;margin-bottom:7px"><div style="font-size:13.5px;font-weight:600">${c}</div>
-        <input type="number" inputmode="numeric" id="bud_${c.replace(/\W/g,'')}" value="${S.budgets[c]||''}" placeholder="₹ none"></div>`).join('')}
+        <input type="number" inputmode="numeric" id="bud_${c.replace(/\W/g,'')}" value="${(+S.budgets[c]||'')}" placeholder="₹ none"></div>`).join('')}
       <button class="b g w" style="margin-top:10px" onclick="saveBudgets()">Save budgets</button></div>
 
     <div class="card"><h3>Google Sheet</h3><div class="cs">${S.sheetUrl?'Connected — every change is copied to your Sheet.':'Not connected yet. You create the Sheet in your own Google account.'}</div>
@@ -1471,7 +1707,9 @@ function vSetup(){
       <button class="b gh w" style="color:var(--red)" onclick="wipe()">Delete all data</button></div>`;
 }
 function bySellerTotal(id){return R(S.orders.filter(o=>o.sellerId===id&&o.status!=='Cancelled').reduce((s,o)=>s+oTotal(o),0));}
-const EXPCATS=['Farm labour','Seeds','Fertilizer','Transport','Fuel','Packing','Rent','Electricity','Other'];
+const EXPCATS=['Salary','Daily wages','Farm labour','Seeds','Plants & saplings','Fertilizer',
+  'Pesticide','Manure (FYM)','Irrigation','Livestock','Tools & equipment','Transport','Fuel',
+  'Packing','Electricity','Rent','Other'];
 
 function saveFarm(){S.farm.name=val('fName');S.farm.mobile=val('fMob');S.farm.upi=val('fUpi');
   S.farm.leadDays=nval('fLead')||2;S.farm.shipFee=nval('fShip');
@@ -1495,7 +1733,14 @@ function restore(file){
       const d=JSON.parse(r.result);
       if(!d || !Array.isArray(d.products) || !Array.isArray(d.orders)) throw new Error('bad');
       if(!confirm('Replace everything on this phone with the backup?')) return;
-      localStorage.setItem(KEY,JSON.stringify(d)); S=load(); adminOK=true; save();
+      localStorage.setItem(KEY,JSON.stringify(d)); S=load(); adminOK=true;
+      /* A backup is OLD data. Without these three lines the restore would look
+         like a fresh edit of every record, overwrite the other phones with
+         yesterday's numbers, and bring back everything they had deleted. */
+      S.since=0; S.clean={}; S.cleanTomb=''; S.cleanFarmU=-1;
+      initSig();
+      try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+      syncNow(false);
       toast('Restored ✅'); go('home');
     }catch(e){ toast('That file is not a FarmBook backup'); } };
   r.readAsText(file);
@@ -1525,7 +1770,7 @@ const mask=$('mask'), sheetBox=$('sheetBox');
    finds document.open/document.close first and ours would never run.
    That is exactly why the X button used to do nothing. */
 function openSheet(html){sheetBox.innerHTML=html;mask.classList.add('open');}
-function shut(){mask.classList.remove('open');sheetBox.innerHTML='';}
+function shut(){mask.classList.remove('open');sheetBox.innerHTML='';dropPin();}
 mask.addEventListener('click',e=>{if(e.target===mask)shut();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mask.classList.contains('open'))shut();});
 const head=(t,s)=>`<button class="x" onclick="shut()" aria-label="Close">✕</button><h2>${t}</h2><div class="cs">${s||''}</div>`;
@@ -1535,7 +1780,7 @@ function mCustomer(id){
   const c=id?S.customers.find(x=>x.id===id):null;
   openSheet(head(c?'Edit customer':'Add customer', c?esc(c.code):'They get a number automatically')+`
     <label>Type of customer</label>
-    <select id="cType" ${c?'disabled':''}>${Object.keys(TYPES).map(k=>`<option value="${k}" ${c&&c.code[0]===k?'selected':''}>${TYPES[k]} (${k}-0001)</option>`).join('')}</select>
+    <select id="cType" ${c?'disabled':''}>${Object.keys(TYPES).map(k=>`<option value="${k}" ${c&&(c.code||'')[0]===k?'selected':''}>${TYPES[k]} (${k}-0001)</option>`).join('')}</select>
     <label>Name <span class="req">*</span></label><input id="cName" value="${c?esc(c.name):''}" placeholder="Shop or person name">
     <label>Mobile number <span class="req">*</span></label>
     <input id="cMob" value="${c?esc(c.mobile):''}" inputmode="numeric" placeholder="10 digits, nothing else" oninput="onlyNum(this,10)">
@@ -1685,6 +1930,7 @@ const STOCK_WHY={in:['Own harvest','Bought from another farm','Opening stock','O
 function mStock(pid,mode){
   if(!needAdmin(()=>mStock(pid,mode))) return;
   const p=S.products.find(x=>x.id===pid), left=stockLeft(pid);
+  if(!p){ toast('That produce was removed on another phone'); shut(); render(); return; }
   const t={in:'Add stock',out:'Take stock out',set:'Correct the stock'}[mode];
   openSheet(head(t, esc(p.name)+' · '+left+' '+esc(p.unit)+' left now')+`
     <label>${mode==='set'?'How much is actually left':'How many '+esc(p.unit)}</label>
@@ -1697,6 +1943,7 @@ function mStock(pid,mode){
 function saveStock(pid,mode){
   if(!isAdmin()){ toast('Only the owner can change stock'); return; }
   const p=S.products.find(x=>x.id===pid), q=nval('stQ');
+  if(!p){ toast('That produce was removed on another phone'); shut(); render(); return; }
   if(!val('stBy')){toast('Pick who is recording this');return;}
   if(!once('stock|'+pid+'|'+mode+'|'+q)){ shut(); return; }
   let delta;
@@ -1713,7 +1960,9 @@ function saveStock(pid,mode){
 let D=null, orderRun=0;
 function addDays(d,n){const x=new Date(d+'T00:00');x.setDate(x.getDate()+(+n||0));return ymd(x);}
 function estDeliv(){ return addDays(D.orderDate||today(), S.farm.leadDays||2); }
-function niceDate(d){ try{return new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});}catch(e){return d;} }
+function niceDate(d){ if(!d) return 'no date';
+  try{ const x=new Date(d+'T00:00'); if(isNaN(x)) return String(d);
+    return x.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});}catch(e){return d;} }
 
 function mOrder(id){
   if(!S.products.length){mProduct(true);toast('Add one produce first');return;}
@@ -1737,11 +1986,11 @@ function knownMobile(v){
   const c=(d.length===10)?S.customers.find(x=>x.mobile===d):null;
   D.knownCust=c?c.id:'';
   if(!c){ if(box){box.innerHTML='';box.style.display='none';} return; }
-  D.type=c.code[0]||'R';
+  D.type=(c.code||'')[0]||'R';
   repriceAll(); liveT();                       /* right prices, no redraw */
   if(box){ box.style.display='block';
     box.innerHTML='✓ This number is <b>'+esc(c.name)+'</b> ('+esc(c.code)+'). '
-      +'The order will go to them, at '+esc(TYPES[c.code[0]]||'their')+' prices.'; }
+      +'The order will go to them, at '+esc(TYPES[(c.code||'')[0]]||'their')+' prices.'; }
 }
 function custType(){ if(!D) return 'R';
   if(D.custId){ const c=S.customers.find(x=>x.id===D.custId); return (c&&c.code)?c.code[0]:'R'; }
@@ -1852,7 +2101,7 @@ function drawOrder(){
     ${D.items.length?`<div class="hint">Prices come from Admin → Produce, prices &amp; stock. Change one here only for this order.</div>`:''}
 
     <label>Date of order</label><input type="date" id="oDate" value="${D.orderDate}" onchange="keep();paintDeliv()">
-    <div class="note" id="oDeliv" style="margin-top:8px">🚚 <b>Expected delivery:</b> ${niceDate(estDeliv())}
+    <div class="note" id="oDeliv" style="margin-top:8px">🚚 <b>Expected delivery:</b> ${esc(niceDate(estDeliv()))}
       <span style="color:var(--muted)"> (${S.farm.leadDays||2} days — change in Setup)</span></div>
 
     <label>Delivery address <span class="req">*</span></label>
@@ -1890,7 +2139,7 @@ function stkLine(i,free){
     : `<div class="stk">${free} ${esc(i.unit)} in stock${free-i.qty<=0?' — this finishes it':''}</div>`;
 }
 function paintDeliv(){ const el=$('oDeliv'); if(!el||!D) return;
-  el.innerHTML=`🚚 <b>Expected delivery:</b> ${niceDate(estDeliv())}
+  el.innerHTML=`🚚 <b>Expected delivery:</b> ${esc(niceDate(estDeliv()))}
     <span style="color:var(--muted)"> (${S.farm.leadDays||2} days — change in Admin)</span>`; }
 /* updates the figures in place - never redraws, so a tap is never swallowed */
 function liveT(){
@@ -2023,7 +2272,7 @@ function saveOrder(){
       const before=D.items.map(i=>i.rate).join(',');
       D.type=ex.code[0]||'R'; repriceAll();
       if(D.items.map(i=>i.rate).join(',')!==before)
-        toast('Using '+ex.name+'\'s '+(TYPES[ex.code[0]]||'')+' prices');
+        toast('Using '+ex.name+'\'s '+(TYPES[(ex.code||'')[0]]||'')+' prices');
     }
     else { const c={id:uid(),code:newCustCode(D.type||'R'),name:D.custNew,mobile:mob,
         address:[D.address,D.city,D.pincode].filter(Boolean).join(', '),terms:0,sellerId:D.sellerId,byId:D.sellerId};
@@ -2066,8 +2315,8 @@ function mOrderView(id){
       ${o.shipFee?`<div class="row"><div class="m"><b>📦 Shipping</b><span>${esc(o.shipMode||'')}</span></div><div class="e"><b class="n">${money(o.shipFee)}</b></div></div>`:''}
       <div class="tot"><div>Total</div><div class="n">${money(oTotal(o))}</div></div></div>
     <table class="tb" style="margin-top:11px">
-      <tr><td>Ordered on</td><td class="r">${niceDate(o.date)}</td></tr>
-      <tr><td>Expected delivery</td><td class="r">${o.deliveryDate?niceDate(o.deliveryDate):'—'}</td></tr>
+      <tr><td>Ordered on</td><td class="r">${esc(niceDate(o.date))}</td></tr>
+      <tr><td>Expected delivery</td><td class="r">${o.deliveryDate?esc(niceDate(o.deliveryDate)):'—'}</td></tr>
       <tr><td>Delivery</td><td class="r">${esc(o.shipMode||'Free home delivery')}</td></tr>
       <tr><td>Address</td><td class="r">${esc([o.address,o.city,o.pincode].filter(Boolean).join(', ')||c.address||'—')}</td></tr>
     </table>
@@ -2099,19 +2348,51 @@ function savePayment(){const c=val('pCust'),a=nval('pAmt');if(!c){toast('Pick a 
   if(!val('pBy')){toast('Pick who received the money');return;}
   if(!once('pay|'+c+'|'+a)){ shut(); return; }
   S.payments.push({id:uid(),date:today(),custId:c,amount:R(a),mode:val('pMode'),byId:val('pBy')});save();shut();toast('Payment saved ✅');render();}
-function mExpense(){
-  openSheet(head('Add expense','Money you spent')+`
-    <label>Amount ₹</label><input id="eAmt" type="number" inputmode="decimal">
-    <label>What for</label><select id="eCat">${EXPCATS.map(c=>`<option>${c}</option>`).join('')}</select>
-    <label>Paid by</label><select id="eMode">${['Cash','UPI','Bank transfer'].map(m=>`<option>${m}</option>`).join('')}</select>
-    <label>Note (optional)</label><input id="eNote">
-    ${byPicker('eBy','Spent by')}
-    <button class="b o w" style="margin-top:14px" onclick="saveExpense()">Save expense</button>`);
+function mExpense(id){
+  const e=id?S.expenses.find(x=>x.id===id):null;
+  if(id && !e){ toast('That spend was removed on another phone'); render(); return; }
+  openSheet(head(e?'Edit spend':'Add a spend', e?'Change it or remove it':'Money that went out of the farm')+`
+    <label>Amount ₹</label><input id="eAmt" type="number" inputmode="decimal" value="${e?(+e.amount||0):''}">
+    <label>Date</label><input id="eDate" type="date" value="${e?esc(e.date):today()}" max="${today()}">
+    <label>What for <span class="req">*</span></label><select id="eCat">${
+      e&&EXPCATS.includes(e.cat)?'':'<option value="">— choose —</option>'}${
+      EXPCATS.map(c=>`<option${e&&e.cat===c?' selected':''}>${c}</option>`).join('')}</select>
+    <label>Paid to (optional)</label><input id="ePayee" value="${e?esc(e.payee||''):''}" placeholder="e.g. Shrimanbhau, Govind Agro">
+    <label>Paid by</label><select id="eMode">${['Cash','UPI','Bank transfer','Cheque'].map(m=>`<option${e&&e.mode===m?' selected':''}>${m}</option>`).join('')}</select>
+    <label>What it was for</label><input id="eNote" value="${e?esc(e.note||''):''}" placeholder="e.g. salary for August">
+    ${byPicker('eBy','Entered by',e?(e.byId||''):undefined)}
+    ${e&&e.flag?`<div class="note" style="margin-top:10px">📅 ${esc(e.flag)}. Set the right date above and it stops being flagged.</div>`:''}
+    <button class="b o w" style="margin-top:14px" onclick="saveExpense('${e?e.id:''}')">${e?'Save changes':'Save spend'}</button>
+    ${e?`<button class="b gh w" style="margin-top:9px" onclick="delExpense('${e.id}')">Remove this spend</button>`:''}`);
 }
-function saveExpense(){const a=nval('eAmt');if(a<=0){toast('Enter the amount');return;}
-  if(!val('eBy')){toast('Pick who spent it');return;}
-  if(!once('exp|'+val('eCat')+'|'+a)){ shut(); return; }
-  S.expenses.push({id:uid(),date:today(),amount:R(a),cat:val('eCat'),mode:val('eMode'),note:val('eNote'),byId:val('eBy')});save();shut();toast('Expense saved ✅');render();}
+function saveExpense(id){
+  const a=nval('eAmt'); if(a<=0){toast('Enter the amount');return;}
+  const d=val('eDate')||today();
+  if(d>today()){toast('That date is in the future');return;}
+  if(!val('eCat')){toast('Pick what it was for');return;}
+  const e=id?S.expenses.find(x=>x.id===id):null;
+  /* A new entry must name somebody. The 73 lines copied from the owner's own
+     diary never had a name, and demanding one before he can fix a date would
+     just put a wrong name on old history. */
+  if(id && !e){ toast('That spend was removed on another phone'); shut(); render(); return; }
+  if((!e || e.byId) && !val('eBy')){toast('Pick who entered it');return;}
+  if(e){
+    Object.assign(e,{amount:R(a),date:d,cat:val('eCat'),payee:val('ePayee'),
+                     mode:val('eMode'),note:val('eNote'),byId:val('eBy')});
+    if(e.flag) delete e.flag;   /* the owner has looked at the date and saved: settled */
+    save(); shut(); toast('Spend updated ✅'); render(); return;
+  }
+  if(!once('exp|'+val('eCat')+'|'+a+'|'+d)){ shut(); return; }
+  S.expenses.push({id:uid(),date:d,amount:R(a),cat:val('eCat'),payee:val('ePayee'),
+                   mode:val('eMode'),note:val('eNote'),byId:val('eBy')});
+  save(); shut(); toast('Spend saved ✅'); render();
+}
+function delExpense(id){
+  const e=S.expenses.find(x=>x.id===id); if(!e) return;
+  if(!confirm('Remove this spend? '+money(e.amount)+' — '+(e.note||e.cat))) return;
+  killRec(id); S.expenses=S.expenses.filter(x=>x.id!==id);
+  save(); shut(); toast('Removed'); render();
+}
 
 /* --- ledger + reminder --- */
 function mLedger(cid){
@@ -2119,7 +2400,7 @@ function mLedger(cid){
   const rows=[]; S.orders.filter(o=>o.custId===cid&&o.status!=='Cancelled').forEach(o=>rows.push({d:o.date,t:o.code+' (order)',dr:oTotal(o),cr:0}));
   S.payments.filter(p=>p.custId===cid).forEach(p=>rows.push({d:p.date,t:'Payment · '+p.mode,dr:0,cr:p.amount,pid:p.id}));
   rows.sort((a,b)=>a.d<b.d?-1:1); let run=0;
-  openSheet(head(esc(c.name), `${esc(c.code)} · ${TYPES[c.code[0]]||''} · ${esc(c.mobile||'')}`)+`
+  openSheet(head(esc(c.name), `${esc(c.code)} · ${TYPES[(c.code||'')[0]]||''} · ${esc(c.mobile||'')}`)+`
     <div class="sx"><table class="tb"><tr><th>Date</th><th>What</th><th class="r">Billed</th><th class="r">Paid</th><th class="r">Balance</th></tr>
       ${rows.length?rows.map(r=>{run+=r.dr-r.cr;return `<tr><td>${r.d.slice(5)}</td><td>${esc(r.t)}${r.pid?` <button class="b gh" style="padding:1px 6px;font-size:10px" onclick="receiptPDF('${r.pid}',true)">receipt</button>`:''}</td><td class="r n">${r.dr?money(r.dr):''}</td><td class="r n">${r.cr?money(r.cr):''}</td><td class="r n">${money(run)}</td></tr>`;}).join('')
         :'<tr><td colspan="5" style="color:var(--muted)">No transactions yet.</td></tr>'}
@@ -2156,7 +2437,7 @@ var LISTS = ['customers','sellers','products','orders','payments','expenses','st
 var BLOB  = '_data';
 var TAB_GAP = 180000;      /* rewrite the readable tabs at most once every 3 minutes */
 var SV = 0;                /* the Sheet's own counter - see sliceSince_ */
-var VER = 3;               /* the app checks this, so it can tell you when
+var VER = 5;               /* the app checks this, so it can tell you when
                               an older copy of this file is still installed */
 
 function doPost(e){
@@ -2173,10 +2454,14 @@ function doPost(e){
        the slowest part - throttling it is what lets ten phones share one
        Sheet without running out of Google's daily script time. */
     var now = Date.now();
-    if(now - Number(out._tw||0) > TAB_GAP){ out._tw = now; out._dirty = false; writeTabs_(ss,out); }
-    else out._dirty = true;
+    var doTabs = (now - Number(out._tw||0) > TAB_GAP);
+    if(doTabs){ out._tw = now; out._dirty = false; } else out._dirty = true;
 
+    /* The master copy first. Rewriting the readable tabs is the slow part and
+       the part most likely to fail; if it throws, the orders must already be
+       safely saved. */
     writeBlob_(ss, out);
+    if(doTabs) writeTabs_(ss,out);
 
     /* Reply with the merged answer, so one round trip does the whole job.
        Older phones that cannot read this reply just ignore it and ask
@@ -2186,7 +2471,8 @@ function doPost(e){
                                          data: sliceSince_(out, Number(body0.since)||0) }))
       .setMimeType(ContentService.MimeType.JSON);
   }catch(err){
-    return ContentService.createTextOutput('error: '+err);
+    return ContentService.createTextOutput(JSON.stringify({ ok:false, v:VER, error:String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
   }finally{
     lock.releaseLock();
   }
@@ -2206,20 +2492,27 @@ function doGet(e){
        send used to trigger the rewrite. */
     var wantNow  = !!(e && e.parameter && e.parameter.tabs);
     var overdue  = d._dirty && (Date.now() - Number(d._tw||0) > TAB_GAP);
+    var tabsDone = !d._dirty;          /* already up to date before we started */
     if(wantNow || overdue){
       var lk = LockService.getScriptLock();
       if(lk.tryLock(wantNow ? 25000 : 5000)){
         try{
           d = readBlob_(ss);                 /* pick up anything that landed meanwhile */
           d._tw = Date.now(); d._dirty = false;
-          writeTabs_(ss,d); writeBlob_(ss,d);
+          writeBlob_(ss,d); writeTabs_(ss,d); tabsDone = true;
         } finally{ lk.releaseLock(); }
       }
     }
 
-    out = JSON.stringify({ ok:true, v:VER, since:since, data: sliceSince_(d, since) });
+    /* tabsDone lets the app say "the tabs really are up to date" only when
+        they really are - a busy Sheet can refuse the lock and change nothing. */
+    out = JSON.stringify({ ok:true, v:VER, since:since, tabsDone:tabsDone,
+                           data: sliceSince_(d, since) });
   }catch(err){
-    out = JSON.stringify({ ok:false, error:String(err) });
+    /* Keep the version in the error too. Without it the app cannot tell a
+        damaged Sheet from an out-of-date connector, and tells the farm to
+        re-paste code that was never the problem. */
+    out = JSON.stringify({ ok:false, v:VER, error:String(err) });
   }
   var cb = e && e.parameter && e.parameter.callback;
   if(cb) return ContentService.createTextOutput(cb+'('+out+');')
@@ -2253,7 +2546,7 @@ function writeBlob_(ss,d){
     var take = Math.min(N, t.length-at);
     /* never let the NEXT chunk start with a character Sheets would read
        as a formula, or the master copy comes back corrupted */
-    while(take > 1 && at+take < t.length && '=+-@'.indexOf(t.charAt(at+take)) >= 0) take--;
+    while(take > 1 && at+take < t.length && "=+-@'\"".indexOf(t.charAt(at+take)) >= 0) take--;
     rows.push([t.substr(at,take)]);
     at += take;
   }
@@ -2478,8 +2771,8 @@ function writeTabs_(ss,d){
     (d.payments||[]).map(function(p){ var c=byId_(d.customers||[],p.custId);
       return [p.id,p.rcpNo||'',p.date,c.code||'',c.name||'',p.amount,p.mode,nm_(p.byId),cd_(p.byId)]; }));
 
-  upsert_(ss,'Expenses',['ID','Date','Category','Amount','Mode','Note','Spent by','Person ID'],
-    (d.expenses||[]).map(function(x){ return [x.id,x.date,x.cat,x.amount,x.mode,x.note||'',nm_(x.byId),cd_(x.byId)]; }));
+  upsert_(ss,'Expenses',['ID','Date','Category','Amount','Paid to','Mode','Note','Spent by','Person ID'],
+    (d.expenses||[]).map(function(x){ return [x.id,x.date,x.cat,x.amount,x.payee||'',x.mode,x.note||'',nm_(x.byId),cd_(x.byId)]; }));
 
   /* A live "what is left right now" tab, worked out the same way the app
      does it: everything brought in, minus delivered, minus promised. */
@@ -2662,9 +2955,13 @@ async function invoicePDF(orderId,share){
     });
 
     /* add up the SAME rounded figures the customer can see in the column */
-    const sub=o.items.reduce((a,i)=>a+Math.round(i.qty*i.rate),0);
-    const ship=Math.round(+o.shipFee||0);
-    const tot=sub+ship;
+    /* Round ONCE, at the end, exactly as oTotal() does. Rounding each line
+       first made the bill's total differ from the app's by a rupee, and the
+       gap was then printed as a payment the customer never made. */
+    const subRaw=o.items.reduce((a,i)=>a+(+i.qty||0)*(+i.rate||0),0);
+    const shipRaw=(+o.shipFee||0);
+    const sub=Math.round(subRaw), ship=Math.round(shipRaw);
+    const tot=Math.round(subRaw+shipRaw);
     const stillDue=Math.round(orderDue(o));       /* oldest bill paid first */
     const already=Math.max(0,tot-stillDue);
     y+=7;
@@ -2759,16 +3056,19 @@ function csvRow(a){return a.map(v=>{v=v==null?'':String(v);return /[",\n]/.test(
 function exportCSV(){
   const L=[];
   L.push('CUSTOMERS'); L.push(csvRow(['ID','Name','Mobile','Type','Address','Still to pay']));
-  S.customers.forEach(c=>L.push(csvRow([c.code,c.name,c.mobile,TYPES[c.code[0]],c.address,dues(c.id)])));
+  S.customers.forEach(c=>L.push(csvRow([c.code,c.name,c.mobile,TYPES[(c.code||'')[0]]||'',c.address,dues(c.id)])));
   L.push(''); L.push('SALES PEOPLE'); L.push(csvRow(['ID','Name','Total sold']));
   S.sellers.forEach(s=>L.push(csvRow([s.code,s.name,bySellerTotal(s.id)])));
   L.push(''); L.push('ORDERS'); L.push(csvRow(['Order','Order date','Expected delivery','Cust ID','Customer','Mobile','Sold by','Item','Qty','Unit','Price','Amount','Delivery','Shipping','Pincode','City','Address','Status']));
   S.orders.forEach(o=>{const c=S.customers.find(x=>x.id===o.custId)||{},s=S.sellers.find(x=>x.id===o.sellerId)||{};
-    o.items.forEach(i=>L.push(csvRow([o.code,o.date,o.deliveryDate||'',c.code,c.name,c.mobile,s.name||'',i.name,i.qty,i.unit,i.rate,R(i.qty*i.rate),o.shipMode||'',o.shipFee||0,o.pincode||'',o.city||'',o.address||'',o.status])));});
+    o.items.forEach((i,ix)=>L.push(csvRow([o.code,o.date,o.deliveryDate||'',c.code,c.name,c.mobile,s.name||'',
+    i.name,i.qty,i.unit,i.rate,R((+i.qty||0)*(+i.rate||0)),o.shipMode||'',
+    ix===0?(o.shipFee||0):0,   /* only on the first line, so SUM() is honest */
+    o.pincode||'',o.city||'',o.address||'',o.status])));});
   L.push(''); L.push('PAYMENTS'); L.push(csvRow(['Date','Cust ID','Customer','Amount','Mode']));
   S.payments.forEach(p=>{const c=S.customers.find(x=>x.id===p.custId)||{};L.push(csvRow([p.date,c.code,c.name,p.amount,p.mode]));});
-  L.push(''); L.push('EXPENSES'); L.push(csvRow(['Date','Category','Amount','Mode','Note']));
-  S.expenses.forEach(e=>L.push(csvRow([e.date,e.cat,e.amount,e.mode,e.note])));
+  L.push(''); L.push('EXPENSES'); L.push(csvRow(['Date','Category','Amount','Paid to','Mode','Note']));
+  S.expenses.forEach(e=>L.push(csvRow([e.date,e.cat,e.amount,e.payee||'',e.mode,e.note])));
   dl('farmbook-'+today()+'.csv',L.join('\n'));
 }
 function exportJSON(){ dl('farmbook-backup-'+today()+'.json',JSON.stringify(S,null,1),'application/json'); }
@@ -2777,6 +3077,7 @@ function exportJSON(){ dl('farmbook-backup-'+today()+'.json',JSON.stringify(S,nu
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 $('fab').addEventListener('click',mOrder);
 seedIfNew();
+seedExpenses();
 initSig();
 (function boot(n){ if(hasChart()||n>25) render(); else setTimeout(()=>boot(n+1),140); })(0);
 privPaint(); privCheck();
