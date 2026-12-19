@@ -179,6 +179,49 @@ table.tb td.r,table.tb th.r{text-align:right}
 .rf .t{flex:1;font-size:12.5px;color:var(--muted)}
 .rf .t b{color:var(--ink);font-size:13.5px;display:block}
 code.sn{display:block;background:#1e2119;color:#dfe6d8;padding:11px;border-radius:10px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:190px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+/* spends: upload a file, and the datewise ledger */
+.mu{color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:18px 14px;text-align:center;margin-top:10px;background:var(--white);transition:background .15s,border-color .15s}
+.drop.on{border-color:var(--orange);background:var(--orange-l)}
+.drop b{display:block;font-size:14.5px;margin-top:6px}
+.ist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.ist div{background:var(--bg);border-radius:12px;padding:9px 11px}
+.ist b{font-size:20px;font-weight:600;display:block;line-height:1.1}
+.ist span{font-size:11.5px;color:var(--muted)}
+details.imd{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--white)}
+details.imd summary{cursor:pointer;font-weight:600;font-size:13.5px}
+details.imd[open] summary{margin-bottom:9px}
+.cm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:6px 9px;align-items:center;font-size:12.5px}
+.cm select{font-size:12.5px;padding:7px 8px;border-radius:9px}
+.ir{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.ir>input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--green)}
+.ir.off .m,.ir.off .e{opacity:.5}
+.ir .m b{font-size:13.5px;font-weight:600;display:block;overflow-wrap:anywhere}
+.ir .m span{font-size:11.5px;color:var(--muted)}
+.ir .e b{font-size:14.5px;font-weight:600;white-space:nowrap}
+.ir select,.ir input[type=date]{font-size:12px;padding:6px 8px;border-radius:9px}
+.ifoot{position:sticky;bottom:-24px;background:var(--card);padding:11px 0 6px;margin-top:10px;border-top:1px solid var(--line);z-index:2}
+.ledwrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:12px;background:var(--white);-webkit-overflow-scrolling:touch}
+table.led{border-collapse:separate;border-spacing:0;width:100%;min-width:900px;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.led th{position:sticky;top:0;z-index:1;background:var(--white);text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:9px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+table.led td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.led td.r,table.led th.r{text-align:right;white-space:nowrap}
+table.led td.d{white-space:nowrap}
+table.led td.w{min-width:200px}
+table.led td.rb{font-weight:700}
+table.led td.k{white-space:nowrap}
+table.led td.in{color:var(--green)}
+table.led td.nt{color:var(--muted);font-size:11.5px;min-width:150px}
+table.led tr.alt td{background:#fafbf7}
+table.led tr.tap{cursor:pointer}
+table.led tr.tap:hover td{background:var(--orange-l)}
+table.led tr.mh td{background:var(--green-l);color:var(--green-d);font-weight:700;font-size:12px;padding:7px 8px}
+table.led tfoot td{position:sticky;bottom:0;background:var(--white);font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+#fsl{position:fixed;inset:0;z-index:45;background:var(--bg);display:none;flex-direction:column}
+#fsl.on{display:flex}
+#fsl .fh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--white);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#fsl .fb{flex:1;overflow:auto;padding:12px 14px 0}
+#fsl .fb table.led{font-size:13px}
 </style>
 </head>
 <body>
@@ -861,7 +904,7 @@ async function mDiag(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
-const APP_BUILD='2026-09-17a';     /* shown in Admin, so you can tell which file a phone has */
+const APP_BUILD='2026-12-19a';     /* shown in Admin, so you can tell which file a phone has */
 
 /* ── the readable tabs fill themselves ──
    The Sheet rewrites its seven readable tabs at most once every 3 minutes,
@@ -1245,37 +1288,37 @@ function render(){ killCharts(); privPaint(); updatePaint();
 }
 
 /* ---------- SPENDS ---------- */
-let spF={month:'',cat:'',q:''};
+/* Two ways to look at the same spends: month by month (the owner's diary),
+   or one long datewise ledger with every detail and a running total. */
+let spF={month:'',cat:'',q:'',from:'',to:''}, spV='month', ledNew=false, ledPay=false, fsOn=false;
 const expSorted=()=>S.expenses.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1));
 const monthKey=d=>String(d||'').slice(0,7);
 const monthName=k=>{ if(!k) return 'No date on these';
   const [y,m]=String(k).split('-');
   const d=new Date(+y,+m-1,1); if(isNaN(d)) return 'No date on these';
   return d.toLocaleDateString('en-IN',{month:'long',year:'numeric'}); };
-function expFiltered(){
+function spPass(date,text,cat){
   const q=spF.q.trim().toLowerCase();
-  return expSorted().filter(e=>
-    (!spF.month || monthKey(e.date)===spF.month) &&
-    (!spF.cat   || e.cat===spF.cat) &&
-    (!q || ((e.note||'')+' '+(e.payee||'')+' '+(e.cat||'')).toLowerCase().includes(q)));
+  return (!spF.month || monthKey(date)===spF.month) &&
+    (!spF.cat || cat===spF.cat) &&
+    (!spF.from || (!!date && date>=spF.from)) &&
+    (!spF.to   || (!!date && date<=spF.to)) &&
+    (!q || String(text||'').toLowerCase().includes(q));
+}
+function expFiltered(){
+  return expSorted().filter(e=>spPass(e.date,(e.note||'')+' '+(e.payee||'')+' '+(e.cat||'')+' '+(e.src||''),e.cat));
 }
 function setSpF(k,v){ spF[k]=v; render(); }
+function clearSpF(){ spF={month:'',cat:'',q:'',from:'',to:''}; render(); }
+function setSpV(v){ spV=v; render(); }
 
 function vSpends(){
   const all=expSorted(), rows=expFiltered();
   const sum=l=>R(l.reduce((a,e)=>a+(+e.amount||0),0));
   const months=[...new Set(all.map(e=>monthKey(e.date)))].sort().reverse();
   const thisM=sum(all.filter(e=>inMonth(e.date)));
-  const shown=sum(rows);
-  const byCat={}; rows.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+(+e.amount||0));
-  const cats=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]);
-  const top=cats.length?cats[0]:'';
-  const filtered=!!(spF.month||spF.cat||spF.q);
+  const filtered=!!(spF.month||spF.cat||spF.q||spF.from||spF.to);
   const flags=all.filter(e=>e.flag).length;
-
-  /* month by month, so the page reads like the owner's own diary */
-  const groups={}; rows.forEach(e=>{ const k=monthKey(e.date); (groups[k]=groups[k]||[]).push(e); });
-  const gkeys=Object.keys(groups).sort().reverse();
 
   $('main').innerHTML=refreshBar()+`<div class="pt">Spends</div>
     <div class="ps">Every rupee that has gone out of the farm</div>
@@ -1285,9 +1328,18 @@ function vSpends(){
       <div class="tile"><div class="ic g">📒</div><div class="v n">${money(sum(all))}</div><div class="l">All time · ${all.length} entries</div></div>
     </div>
 
-    <button class="b o w" style="margin-top:12px" onclick="mExpense()">＋ Add a spend</button>
+    <div class="two" style="margin-top:12px">
+      <button class="b o" onclick="mExpense()">＋ Add a spend</button>
+      <button class="b g" onclick="mImport()">⬆ Upload a file</button>
+    </div>
+    ${impBatchesCard()}
 
-    <div class="card" style="margin-top:12px"><h3>Find a spend</h3>
+    <div class="tabs" style="margin-top:14px">
+      <button class="${spV==='month'?'on':''}" onclick="setSpV('month')">Month by month</button>
+      <button class="${spV==='ledger'?'on':''}" onclick="setSpV('ledger')">Datewise ledger</button>
+    </div>
+
+    <div class="card"><h3>Find a spend</h3>
       <div class="two">
         <div><label>Month</label><select onchange="setSpF('month',this.value)">
           <option value="">All months</option>
@@ -1297,12 +1349,34 @@ function vSpends(){
           <option value="">All kinds</option>
           ${EXPCATS.filter(c=>all.some(e=>e.cat===c)).map(c=>`<option${spF.cat===c?' selected':''}>${c}</option>`).join('')}
         </select></div></div>
+      <div class="two">
+        <div><label>From date</label><input type="date" value="${esc(spF.from)}" onchange="setSpF('from',this.value)"></div>
+        <div><label>To date</label><input type="date" value="${esc(spF.to)}" onchange="setSpF('to',this.value)"></div></div>
       <label>Search</label>
       <input value="${esc(spF.q)}" placeholder="name, or what it was for" onchange="setSpF('q',this.value)">
-      ${filtered?`<button class="b gh w" style="margin-top:9px" onclick="spF={month:'',cat:'',q:''};render()">Clear the filters</button>`:''}
+      ${filtered?`<button class="b gh w" style="margin-top:9px" onclick="clearSpF()">Clear the filters</button>`:''}
     </div>
 
-    ${rows.length?`<div class="card"><h3>${filtered?'What you are looking at':'Where the money went'}</h3>
+    ${spV==='ledger'?ledgerBlock():monthBlock(rows,filtered,sum)}
+
+    ${flags?`<div class="note" style="margin-top:12px">📅 <b>${flags} entr${flags===1?'y'
+      :'ies'} had an unclear date</b> in the original list — the year or month looked like a slip of the pen.
+      They are marked <span class="pill new">check date</span>. Tap one to correct it.</div>`:''}
+
+    <div class="hint" style="margin-top:12px">Spends feed the profit on the Books page: sales, minus what the fruit
+      cost you, minus everything here.</div>`;
+  if(fsOn) paintFS();
+}
+
+function monthBlock(rows,filtered,sum){
+  const shown=sum(rows);
+  const byCat={}; rows.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+(+e.amount||0));
+  const cats=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]);
+  const top=cats.length?cats[0]:'';
+  /* month by month, so the page reads like the owner's own diary */
+  const groups={}; rows.forEach(e=>{ const k=monthKey(e.date); (groups[k]=groups[k]||[]).push(e); });
+  const gkeys=Object.keys(groups).sort().reverse();
+  return `${rows.length?`<div class="card"><h3>${filtered?'What you are looking at':'Where the money went'}</h3>
       <div class="cs">${money(shown)} across ${rows.length} entr${rows.length===1?'y':'ies'}${top?' · most of it on '+esc(top):''}</div>
       <table class="tb" style="margin-top:8px">
         ${cats.map(c=>{const pc=shown?Math.round(byCat[c]/shown*100):0; return `<tr>
@@ -1324,14 +1398,158 @@ function vSpends(){
         </div>`).join('')}
       </div>`).join('')
       :`<div class="empty"><div class="em">🧾</div><h3>${filtered?'Nothing matches':'No spends yet'}</h3>
-        <p>${filtered?'Try a different month or kind.':'Add the first one and it shows up here.'}</p></div>`}
+        <p>${filtered?'Try a different month or kind.':'Add the first one, or upload a file of them.'}</p></div>`}`;
+}
 
-    ${flags?`<div class="note" style="margin-top:12px">📅 <b>${flags} entr${flags===1?'y'
-      :'ies'} had an unclear date</b> in the original list — the year or month looked like a slip of the pen.
-      They are marked <span class="pill new">check date</span> above. Tap one to correct it.</div>`:''}
+/* ---------- the datewise ledger ---------- */
+const ledDate=d=>{ if(!d) return 'No date';
+  const x=new Date(d+'T00:00'); if(isNaN(x)) return String(d);
+  return x.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); };
+function ledgerRows(){
+  const idx={}; S.expenses.forEach((e,i)=>idx[e.id]=i);
+  const L=expFiltered().map(e=>({k:'e',id:e.id,i:idx[e.id],date:e.date||'',what:e.note||e.cat||'',cat:e.cat||'',
+    payee:e.payee||'',mode:e.mode||'',out:R(+e.amount||0),inn:0,by:nameOf(e.byId)||'',
+    note:e.flag?('Check date: '+e.flag):(e.src?('From '+e.src):'')}));
+  if(ledPay && !spF.cat) S.payments.forEach((p,i)=>{
+    const c=S.customers.find(x=>x.id===p.custId)||{};
+    const what='Received from '+(c.name||'a customer');
+    if(!spPass(p.date,what+' '+(c.code||'')+' '+(p.mode||''),'')) return;
+    L.push({k:'p',id:p.id,i:1e6+i,date:p.date||'',what:what,cat:'Money received',payee:c.code||'',
+      mode:p.mode||'',out:0,inn:R(+p.amount||0),by:nameOf(p.byId)||'',note:p.rcpNo||''});
+  });
+  const dk=r=>r.date||'9999-99-99';          /* entries with no date go last */
+  L.sort((a,b)=>dk(a)<dk(b)?-1:dk(a)>dk(b)?1:a.i-b.i);
+  let run=0;
+  L.forEach((r,n)=>{ run=R(run+(ledPay?r.inn-r.out:r.out)); r.run=run; r.n=n+1; });
+  return ledNew?L.slice().reverse():L;
+}
+function ledSummary(L){
+  const so=R(L.reduce((a,r)=>a+r.out,0)), si=R(L.reduce((a,r)=>a+r.inn,0));
+  const d=L.filter(r=>r.date).map(r=>r.date).sort();
+  return `${L.length} entr${L.length===1?'y':'ies'} · ${money(so)} spent${ledPay?' · '+money(si)+' received':''}`+
+    (d.length?` · ${esc(ledDate(d[0]))} to ${esc(ledDate(d[d.length-1]))}`:'');
+}
+function ledTable(L){
+  const two=ledPay, span=two?11:10;
+  const mt={}; L.forEach(r=>{ const k=monthKey(r.date); const t=mt[k]||(mt[k]={o:0,i:0,n:0}); t.o+=r.out; t.i+=r.inn; t.n++; });
+  let h=`<table class="led"><thead><tr><th class="r">#</th><th>Date</th><th>Particulars</th><th>Kind</th><th>Paid to</th><th>Mode</th>
+    <th class="r">Spent ₹</th>${two?'<th class="r">Received ₹</th>':''}<th class="r">${two?'Balance ₹':'Spent so far ₹'}</th>
+    <th>Entered by</th><th>Note</th></tr></thead><tbody>`;
+  let lastM=null, lastD=null, band=false;
+  L.forEach(r=>{
+    const k=monthKey(r.date);
+    if(k!==lastM){ lastM=k; lastD=null; const t=mt[k];
+      h+=`<tr class="mh"><td colspan="${span}">${esc(monthName(k))} · ${t.n} entr${t.n===1?'y':'ies'} · ${money(t.o)} spent${two?' · '+money(t.i)+' received':''}</td></tr>`; }
+    if(r.date!==lastD){ band=!band; lastD=r.date; }
+    h+=`<tr class="${band?'alt':''}${r.k==='e'?' tap':''}"${r.k==='e'?` onclick="mExpense('${r.id}')"`:''}>
+      <td class="r mu">${r.n}</td><td class="d">${esc(ledDate(r.date))}</td><td class="w">${esc(r.what)}</td>
+      <td class="k">${esc(r.cat)}</td><td>${esc(r.payee)}</td><td class="k">${esc(r.mode)}</td>
+      <td class="r">${r.out?money(r.out):''}</td>${two?`<td class="r in">${r.inn?money(r.inn):''}</td>`:''}
+      <td class="r rb">${money(r.run)}</td><td>${esc(r.by)}</td><td class="nt">${esc(r.note)}</td></tr>`;
+  });
+  const so=R(L.reduce((a,r)=>a+r.out,0)), si=R(L.reduce((a,r)=>a+r.inn,0));
+  h+=`</tbody><tfoot><tr class="ft"><td colspan="6">Total · ${L.length} entr${L.length===1?'y':'ies'}</td>
+    <td class="r">${money(so)}</td>${two?`<td class="r in">${money(si)}</td><td class="r">${money(si-so)}</td>`:'<td></td>'}
+    <td colspan="2"></td></tr></tfoot></table>`;
+  return h;
+}
+function ledgerBlock(){
+  const L=ledgerRows();
+  return `<div class="card"><h3>Datewise ledger</h3>
+    <div class="cs">${ledSummary(L)}</div>
+    <div class="br" style="margin:6px 0 10px;align-items:center">
+      <button class="b gh s" onclick="ledNew=!ledNew;render()">${ledNew?'↑ Oldest first':'↓ Newest first'}</button>
+      <button class="b gh s" onclick="openFS()">⤢ Full screen</button>
+      <button class="b gh s" onclick="ledExcel()">⬇ Excel</button>
+      <button class="b gh s" onclick="ledCSV()">⬇ CSV</button>
+    </div>
+    <label class="chk" style="margin:0 0 10px"><input type="checkbox" ${ledPay?'checked':''} onchange="ledPay=this.checked;render()">
+      Show money received from customers too</label>
+    ${L.length?`<div class="ledwrap">${ledTable(L)}</div>
+      <div class="hint">Slide the table sideways for every column. Tap a spend to change or remove it.
+        ${ledPay?'Balance = money received minus money spent, line by line.':'Spent so far = the running total, oldest entry first.'}</div>`
+      :`<div class="empty"><div class="em">🧾</div><h3>Nothing to show</h3><p>Try clearing the filters above.</p></div>`}
+  </div>`;
+}
+/* the same table across the whole screen - for a laptop, or a phone on its side */
+function openFS(){
+  fsOn=true; let el=$('fsl');
+  if(!el){ el=document.createElement('div'); el.id='fsl'; document.body.appendChild(el); }
+  paintFS(); el.classList.add('on'); document.body.style.overflow='hidden';
+}
+function closeFS(){ fsOn=false; const el=$('fsl'); if(el){ el.classList.remove('on'); el.innerHTML=''; } document.body.style.overflow=''; }
+function paintFS(){
+  const el=$('fsl'); if(!el) return; const L=ledgerRows();
+  el.innerHTML=`<div class="fh"><div style="flex:1;min-width:0"><b style="font-family:Fraunces;font-size:18px">Datewise ledger</b>
+      <div class="cs" style="margin:0">${ledSummary(L)}</div></div>
+    <button class="b gh s" onclick="ledExcel()">⬇ Excel</button>
+    <button class="b gh s" onclick="ledCSV()">⬇ CSV</button>
+    <button class="x" onclick="closeFS()" aria-label="Close">✕</button></div>
+    <div class="fb">${L.length?ledTable(L):'<div class="empty"><h3>Nothing to show</h3><p>Clear the filters on the Spends page.</p></div>'}</div>`;
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && fsOn && !mask.classList.contains('open')) closeFS(); });
 
-    <div class="hint" style="margin-top:12px">Spends feed the profit on the Books page: sales, minus what the fruit
-      cost you, minus everything here.</div>`;
+function ledHead(){ return ['Sr. No.','Date','Particulars','Kind','Paid to','Mode','Spent (Rs)']
+  .concat(ledPay?['Received (Rs)','Balance (Rs)']:['Spent so far (Rs)']).concat(['Entered by','Note']); }
+function ledCSV(){
+  const L=ledgerRows(), out=[csvRow(ledHead())];
+  L.forEach(r=>out.push(csvRow([r.n,r.date,r.what,r.cat,r.payee,r.mode,r.out||'']
+    .concat(ledPay?[r.inn||'',r.run]:[r.run]).concat([r.by,r.note]))));
+  dl('farmbook-ledger-'+today()+'.csv','\ufeff'+out.join('\n'));
+}
+async function ledExcel(){
+  let X; try{ X=await xlsxReady(); }
+  catch(e){ toast('Excel needs internet the first time — saving a CSV instead'); ledCSV(); return; }
+  const L=ledgerRows(), H=ledHead();
+  const serial=d=>{ const p=String(d||'').split('-').map(Number);
+    return p.length===3&&p[0]?Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(1899,11,30))/864e5):''; };
+  const aoa=[[(S.farm.name||'FarmBook')+' — datewise ledger'],[ledSummary(L).replace(/<[^>]+>/g,'')],[],H];
+  L.forEach(r=>aoa.push([r.n,serial(r.date),r.what,r.cat,r.payee,r.mode,r.out||'']
+    .concat(ledPay?[r.inn||'',r.run]:[r.run]).concat([r.by,r.note])));
+  const so=R(L.reduce((a,r)=>a+r.out,0)), si=R(L.reduce((a,r)=>a+r.inn,0));
+  aoa.push(['','','TOTAL','','','',so].concat(ledPay?[si,R(si-so)]:['']));
+  const ws=X.utils.aoa_to_sheet(aoa), money_=ledPay?[6,7,8]:[6,7];
+  for(let i=4;i<aoa.length;i++){
+    const d=ws[X.utils.encode_cell({r:i,c:1})]; if(d&&typeof d.v==='number'){ d.t='n'; d.z='dd/mm/yyyy'; }
+    money_.forEach(c=>{ const m=ws[X.utils.encode_cell({r:i,c:c})]; if(m&&typeof m.v==='number') m.z='#,##0'; });
+  }
+  ws['!cols']=[{wch:7},{wch:12},{wch:44},{wch:18},{wch:20},{wch:13},{wch:12}]
+    .concat(ledPay?[{wch:13},{wch:13}]:[{wch:15}]).concat([{wch:14},{wch:40}]);
+  const byK={}; L.forEach(r=>{ if(!r.out) return; const t=byK[r.cat]||(byK[r.cat]={n:0,a:0}); t.n++; t.a+=r.out; });
+  const ks=Object.keys(byK).sort((a,b)=>byK[b].a-byK[a].a);
+  const sum=[['Kind','Entries','Spent (Rs)','Share']].concat(ks.map(k=>[k,byK[k].n,R(byK[k].a),so?byK[k].a/so:0]))
+    .concat([['TOTAL',ks.reduce((a,k)=>a+byK[k].n,0),so,so?1:0]]);
+  const ws2=X.utils.aoa_to_sheet(sum);
+  for(let i=1;i<sum.length;i++){ const a=ws2[X.utils.encode_cell({r:i,c:2})]; if(a) a.z='#,##0';
+    const p=ws2[X.utils.encode_cell({r:i,c:3})]; if(p) p.z='0.0%'; }
+  ws2['!cols']=[{wch:22},{wch:9},{wch:14},{wch:9}];
+  const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,'Ledger'); X.utils.book_append_sheet(wb,ws2,'By kind');
+  dl('farmbook-ledger-'+today()+'.xlsx',X.write(wb,{bookType:'xlsx',type:'array'}),
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+/* ---------- files that were uploaded, so a wrong one can be taken back ---------- */
+function impBatches(){
+  const m={};
+  S.expenses.forEach(e=>{ if(!e.imp) return;
+    const b=m[e.imp]||(m[e.imp]={id:e.imp,src:e.src||'a file',n:0,amt:0}); b.n++; b.amt+=(+e.amount||0); });
+  return Object.values(m).sort((a,b)=>a.id<b.id?1:-1);
+}
+function impWhen(id){ const t=parseInt(String(id).slice(1),36);
+  return isFinite(t)?new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''; }
+function impBatchesCard(){
+  const B=impBatches().slice(0,3); if(!B.length) return '';
+  return `<div class="card pad0" style="margin-top:12px">${B.map(b=>`<div class="row">
+      <div class="av">📄</div><div class="m"><b>${esc(b.src)}</b>
+      <span>${b.n} spend${b.n===1?'':'s'} · ${money(b.amt)} · uploaded ${impWhen(b.id)}</span></div>
+      <div class="e"><button class="b gh s" onclick="undoImport('${b.id}')">Undo</button></div></div>`).join('')}</div>`;
+}
+function undoImport(id){
+  const L=S.expenses.filter(e=>e.imp===id); if(!L.length) return;
+  if(!confirm('Remove the '+L.length+' spends that came from '+(L[0].src||'this file')+'? ('
+    +money(L.reduce((a,e)=>a+(+e.amount||0),0))+')\n\nAny of them you changed since are removed too.')) return;
+  L.forEach(e=>killRec(e.id)); S.expenses=S.expenses.filter(e=>e.imp!==id);
+  save(); toast('Removed '+L.length+' spends'); render();
 }
 const EXPIC={'Salary':'👤','Daily wages':'🧑‍🌾','Farm labour':'🧑‍🌾','Seeds':'🌱','Plants & saplings':'🌳',
   'Fertilizer':'🧪','Pesticide':'🧴','Manure (FYM)':'🪱','Irrigation':'💧','Livestock':'🐄',
@@ -2878,6 +3096,492 @@ function copyCode(){ const t=window.__code||'';
   if(navigator.clipboard){navigator.clipboard.writeText(t).then(()=>toast('Code copied ✅'),()=>toast('Select the code and copy'));}
   else toast('Select the code and copy'); }
 
+
+/* ═══════════════ 9b. UPLOAD A FILE OF SPENDS ═══════════════
+   Excel (.xlsx .xls .ods), CSV / tab-separated / plain text, pasted lines, or a
+   FarmBook backup. It finds the date and amount columns by itself, reads
+   dd/mm/yy the Indian way, works out the kind of spend from the words, and checks
+   every line against what is already in FarmBook so nothing goes in twice.
+   Nothing is added until the person has looked at the list and tapped Add. */
+const XLSX_SRC=['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
+                'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+                'https://cdn.sheetjs.com/xlsx-0.18.5/package/dist/xlsx.full.min.js'];
+async function xlsxReady(){
+  if(window.XLSX) return window.XLSX;
+  for(const u of XLSX_SRC){ try{ await loadScript(u); if(window.XLSX) return window.XLSX; }catch(e){} }
+  throw new Error('xlsx-unavailable');
+}
+let IM=null;
+const IMF={date:'Date',amt:'Amount spent',inn:'Money in (left out)',what:'What it was for',cat:'Kind',
+  payee:'Paid to',mode:'Paid by',rem:'Notes'};
+const IMK=['date','amt','inn','what','cat','payee','mode','rem'];
+/* which header means what - checked in this order, first match wins */
+const IMH=[['cat',/categor|expense head|^head$|\bkind\b|\bgroup\b|account head/i],
+  ['payee',/paid to|payee|vendor|party|supplier|beneficiary|^name$|^to$/i],
+  ['mode',/\bmode\b|method|paid by|instrument|\bvia\b/i],
+  ['date',/date|^dt\.?$|\bdt\b|^day$|^dated$/i],
+  ['inn',/credit|deposit|received|receipt|inflow|funds|money in|\bcr\.?$/i],
+  ['amt',/debit|withdraw|expense|spent|spend|outflow|amount|\bamt\b|\bdr\.?$|^(rs|inr|₹)|\bcost\b|price|\bpaid$/i],
+  ['what',/particular|descr|narration|detail|\bitems?\b|purpose|what|transaction|memo|towards/i],
+  ['rem',/note|remark|comment|audit|flag/i]];
+const IMSKIP=/cumulative|running|closing|^balance|opening bal|sr\.?\s*no|^s\.?\s*no|serial|^#$|^no\.?$|ref\.?\s*no|chq\.?\s*no|cheque no|utr/i;
+const MONS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const cellText=c=>c==null?'':(typeof c==='object'&&c.d)?c.d:String(c);
+const yr2=s=>{ const n=+s; return String(s).length<=2?2000+n:n; };
+const shortDate=d=>{ const x=new Date(d+'T00:00'); return isNaN(x)?d:x.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); };
+
+/* the kind of spend, from the words used. Order matters: "plant biomix" is
+   fertilizer, not plants; "earthworm bags" is manure, not tools. */
+const CATRX=[
+  ['Salary',/salary|advance/i],
+  ['Manure (FYM)',/\bfym\b|manure|compost|vermi|earthworm|gobar|dung/i],
+  ['Fertilizer',/fertili[sz]|biomix|bio ?mix|humic|potash|potassium|phosph|urea|\bdap\b|\bnpk\b|\d+\s*:\s*\d+\s*:\s*\d+|sprang|micronutri|bio ?fert/i],
+  ['Pesticide',/pestic|insectic|fungic|herbic|weedic|\btraps?\b|pheromone|\bneem|nimoil|cypermethrin|rodamil|bio ?reach|medicine|spray(?!\s*(pump|gun))/i],
+  ['Farm labour',/plantation of|planting|transplant|pruning|weeding/i],
+  ['Daily wages',/wage|labou?r|majdur|mazdoor|mazdur/i],
+  ['Seeds',/\bseeds?\b|beej/i],
+  ['Plants & saplings',/\bplants?\b|sapling|nursery|graft|plantation/i],
+  ['Electricity',/mseb|electric|power bill|light bill/i],
+  ['Irrigation',/drip|irrigat|sprinkler|pipeline|borewell/i],
+  ['Livestock',/\bcows?\b|buffalo|\bgoats?\b|cattle|livestock|fodder|poultry|\bhens?\b/i],
+  ['Fuel',/diesel|petrol|\bfuel\b/i],
+  ['Transport',/transport|logistic|tempo|truck|driver|freight|carriage|cartage|vehicle hire/i],
+  ['Packing',/packing|carton|crate|packaging/i],
+  ['Rent',/\brent\b|lease/i],
+  ['Tools & equipment',/tool|torch|pump|drum|\bnet\b|pipe|hose|\bgun\b|secateur|cutter|rope|\bbags?\b|chair|equipment|motor|starter|rewind|repair|bamboo/i]];
+function catGuess(text,label){
+  const ex=EXPCATS.find(c=>c.toLowerCase()===String(label||'').trim().toLowerCase()); if(ex) return ex;
+  for(const [c,rx] of CATRX) if(rx.test(text||'')) return c;
+  for(const [c,rx] of CATRX) if(rx.test(label||'')) return c;
+  return 'Other';
+}
+const isName=s=>{ s=String(s||'').trim(); if(!s||s.length>40||/\d/.test(s)) return false;
+  if(CATRX.some(x=>x[1].test(s))) return false;
+  return /^[A-Z][A-Za-z.'’]*(?:[\s,]+[A-Z][A-Za-z.'’]*){0,4}$/.test(s); };
+const modeOf=s=>{ s=String(s||'');
+  if(/\bupi\b|gpay|google ?pay|phone ?pe|paytm|bhim/i.test(s)) return 'UPI';
+  if(/neft|imps|rtgs|\bbank\b|transfer|online|net ?banking|\bach\b|\becs\b/i.test(s)) return 'Bank transfer';
+  if(/che?q|cheque|\bcheck\b/i.test(s)) return 'Cheque';
+  if(/\bcash\b/i.test(s)) return 'Cash';
+  return ''; };
+
+/* "₹2,000", "Rs. 1,23,456.50", "(500)", "-500", "900 Dr", "4500/-" */
+function amtOf(c){
+  if(c==null||c==='') return null;
+  if(typeof c==='number') return isFinite(c)?{v:c,cr:false}:null;
+  if(typeof c==='object') return null;
+  let s=String(c).trim(); if(!s) return null;
+  const cr=/\bcr\.?$/i.test(s), neg=/^\(.*\)$/.test(s)||/^-/.test(s);
+  s=s.replace(/\/-$/,'').replace(/\b(dr|cr)\.?$/i,'').replace(/rs\.?|inr|rupees|[₹,\s]/gi,'').replace(/^\(|\)$/g,'').replace(/^-/,'');
+  if(!/^\d+(\.\d+)?$/.test(s)) return null;
+  const v=parseFloat(s); return {v:neg?-v:v,cr:cr};
+}
+/* a date cell → {y,m,d}. dmy=false reads 3/4/26 as March 4th. A trailing ? or *
+   (the owner's own "not sure") is kept, so the line can be flagged. */
+function dateBits(c,dmy){
+  if(c==null||c==='') return null;
+  if(typeof c==='object'&&c.d){ const p=c.d.split('-').map(Number); return {y:p[0],m:p[1],d:p[2],raw:c.d,mark:''}; }
+  if(typeof c==='number'){
+    if(c>20000&&c<80000){ const t=new Date(Date.UTC(1899,11,30)+Math.round(c)*864e5);
+      return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate(),raw:String(c),mark:''}; }
+    return null; }
+  const raw=String(c).trim(); if(!raw) return null;
+  const mark=/[?*]/.test(raw)?raw:''; const s=raw.replace(/[?*]/g,'').trim(); let m;
+  const chk=(y,mo,d)=>{ const lim=y?new Date(y,mo,0).getDate():[31,29,31,30,31,30,31,31,30,31,30,31][mo-1];
+    return (mo>=1&&mo<=12&&d>=1&&d<=lim&&(!y||(y>1990&&y<2100)))?{y:y,m:mo,d:d,raw:raw,mark:mark}:{bad:true,raw:raw,mark:mark}; };
+  const mon=w=>MONS[String(w||'').slice(0,3).toLowerCase()]||0;
+  if((m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return chk(+m[1],+m[2],+m[3]);
+  if((m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/))){ const a=+m[1],b=+m[2],y=yr2(m[3]);
+    return dmy===false?chk(y,a,b):chk(y,b,a); }
+  if((m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s\-\/.]*([a-z]{3,9})\.?(?:[\s\-\/.,]+(\d{2,4}))?$/i))&&mon(m[2]))
+    return chk(m[3]?yr2(m[3]):0,mon(m[2]),+m[1]);
+  if((m=s.match(/^([a-z]{3,9})\.?[\s\-\/.]*(\d{1,2})(?:st|nd|rd|th)?(?:[\s,\-\/.]+(\d{2,4}))?$/i))&&mon(m[1]))
+    return chk(m[3]?yr2(m[3]):0,mon(m[1]),+m[2]);
+  if((m=s.match(/^(\d{2})(\d{2})(\d{2}|\d{4})$/))) return chk(yr2(m[3]),+m[2],+m[1]);
+  return {bad:true,raw:raw,mark:mark};
+}
+
+/* ---------- reading the file into rows of cells ---------- */
+function sheetRows(X,ws){
+  const ref=ws&&ws['!ref']; if(!ref) return [];
+  const r=X.utils.decode_range(ref), out=[];
+  const lastR=Math.min(r.e.r,r.s.r+6000), lastC=Math.min(r.e.c,r.s.c+40);
+  for(let i=r.s.r;i<=lastR;i++){ const row=[];
+    for(let j=r.s.c;j<=lastC;j++){ const c=ws[X.utils.encode_cell({r:i,c:j})]; let v=null;
+      if(c){
+        if(c.t==='n'&&c.z&&X.SSF.is_date(c.z)){ const p=X.SSF.parse_date_code(c.v); v=p?{d:p.y+'-'+pad(p.m,2)+'-'+pad(p.d,2)}:c.v; }
+        else if(c.t==='d'&&c.v instanceof Date) v={d:ymd(c.v)};
+        else if(c.t!=='e'&&c.t!=='z') v=c.v;
+      }
+      row.push(v); }
+    out.push(row); }
+  return out;
+}
+function splitDelim(t,d){
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<t.length;i++){ const ch=t[i];
+    if(q){ if(ch==='"'){ if(t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=ch; }
+    else if(ch==='"'&&f==='') q=true;
+    else if(ch===d){ row.push(f); f=''; }
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&t[i+1]==='\n') i++; row.push(f); rows.push(row); row=[]; f=''; }
+    else f+=ch; }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  return rows.map(r=>r.map(x=>{ x=String(x).trim(); return x===''?null:x; }));
+}
+/* plain lines such as "13/01/26 Salary Shrimanbhau 9000" */
+const DATE_IN=/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}\b[?*]?|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:[\s\-,]*\d{4}|[\s\-]\d{2}(?!\d))?\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?\b/i;
+function lineRows(t){
+  const out=[['Date','Particulars','Amount']];
+  String(t||'').split(/\r?\n/).forEach(l=>{
+    let s=l.trim(); if(!s) return;
+    s=s.replace(/^[•*\-]+\s*/,'');
+    const dm=s.match(DATE_IN); let dt=null;
+    if(dm){ dt=dm[0]; s=(s.slice(0,dm.index)+' '+s.slice(dm.index+dm[0].length)).trim(); }
+    const nums=[...s.matchAll(/(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:\/-|rs\b|rupees)?/gi)];
+    if(!nums.length) return;
+    const last=nums[nums.length-1];
+    const what=(s.slice(0,last.index)+' '+s.slice(last.index+last[0].length))
+      .replace(/\s{2,}/g,' ').replace(/^[\s\-–—:=,|]+|[\s\-–—:=,|@]+$/g,'').trim();
+    out.push([dt,what,last[1]]);
+  });
+  return out;
+}
+function textSheets(t,name){
+  t=String(t||'').replace(/^\ufeff/,'');
+  const out=[];
+  ['\t',',',';','|'].forEach(d=>{ if(t.indexOf(d)<0) return;
+    let rows=splitDelim(t,d);
+    /* FarmBook's own CSV backup has several sections - take only EXPENSES */
+    const at=rows.findIndex(r=>r.filter(x=>x!=null).length===1&&/^expenses$/i.test(String(r[0]||'')));
+    if(at>=0) rows=rows.slice(at+1);
+    if(rows.some(r=>r.length>=2)) out.push({name:name,rows:rows,alt:true}); });
+  out.push({name:name,rows:lineRows(t),alt:true,syn:true});
+  return out;
+}
+function jsonRows(d){
+  const L=Array.isArray(d)?d:(d&&Array.isArray(d.expenses)?d.expenses:null);
+  if(!L) throw new Error('json');
+  const rows=[['Date','Amount','Kind','Paid to','Paid by','What it was for']];
+  L.forEach(e=>{ if(e&&typeof e==='object') rows.push([e.date||e.Date||null,e.amount!=null?e.amount:(e.Amount!=null?e.Amount:null),
+    e.cat||e.category||null,e.payee||null,e.mode||null,e.note||e.description||null]); });
+  return rows;
+}
+
+/* ---------- which column is which ---------- */
+function detectCols(rows){
+  let head=-1, map=null;
+  for(let i=0;i<Math.min(rows.length,40);i++){
+    const m={};
+    (rows[i]||[]).forEach((c,j)=>{ const h=cellText(c).trim(); if(!h||h.length>60||IMSKIP.test(h)) return;
+      for(const [k,rx] of IMH){ if(m[k]===undefined&&rx.test(h)){ m[k]=j; break; } } });
+    if(m.date!==undefined&&(m.amt!==undefined||m.inn!==undefined)){ head=i; map=m; break; }
+  }
+  if(head<0) map=guessCols(rows);
+  const full={}; IMK.forEach(k=>full[k]=(map[k]===undefined?-1:map[k]));
+  if(full.what<0&&full.rem>=0){ full.what=full.rem; full.rem=-1; }   /* a lone "Note" column is the description */
+  if(full.amt<0&&full.inn>=0&&head>=0&&/amount|amt/i.test(cellText(rows[head][full.inn]))){ full.amt=full.inn; full.inn=-1; }
+  let score=0;
+  for(let i=head+1;i<rows.length;i++){ const r=rows[i]||[];
+    const a=full.amt>=0?amtOf(r[full.amt]):null, d=full.date>=0?dateBits(r[full.date]):null;
+    if(a&&a.v&&d&&!d.bad) score++; }
+  return {head:head,map:full,score:score};
+}
+function guessCols(rows){
+  const R0=rows.slice(0,200), n=Math.max(0,...R0.map(r=>(r||[]).length)), st=[];
+  for(let j=0;j<n;j++){ let d=0,num=0,mag=0,len=0;
+    R0.forEach(r=>{ const c=(r||[])[j]; if(c==null||c==='') return;
+      const db=dateBits(c); if(db&&!db.bad){ d++; return; }
+      const a=amtOf(c); if(a){ num++; mag+=Math.abs(a.v); return; }
+      len+=cellText(c).length; });
+    st.push({j:j,d:d,num:num,mag:num?mag/num:0,len:len}); }
+  const date=st.filter(s=>s.d>0).sort((a,b)=>b.d-a.d)[0];
+  const amt=st.filter(s=>s.num>0&&(!date||s.j!==date.j)).sort((a,b)=>(b.num-a.num)||(b.mag-a.mag))[0];
+  const what=st.filter(s=>s.len>0&&(!date||s.j!==date.j)&&(!amt||s.j!==amt.j)).sort((a,b)=>b.len-a.len)[0];
+  const m={}; if(date) m.date=date.j; if(amt) m.amt=amt.j; if(what) m.what=what.j;
+  return m;
+}
+
+/* ---------- the flow ---------- */
+function mImport(){ IM={stage:'pick',msg:'',txt:''}; drawImport(); }
+async function impFile(f){
+  if(!f) return;
+  const name=f.name||'file', ext=(name.split('.').pop()||'').toLowerCase();
+  const say=t=>{ if($('impMsg')) $('impMsg').textContent=t; };
+  say('Reading '+name+'…');
+  try{
+    let sheets;
+    if(['xlsx','xls','xlsm','xlsb','ods'].includes(ext)){
+      const X=await xlsxReady();
+      const wb=X.read(await f.arrayBuffer(),{type:'array',cellNF:true,cellDates:false});
+      sheets=wb.SheetNames.map(n=>({name:n,rows:sheetRows(X,wb.Sheets[n])}));
+    } else if(ext==='pdf'||/pdf/.test(f.type||'')){ throw new Error('pdf'); }
+    else if(ext==='json'){ sheets=[{name:name,rows:jsonRows(JSON.parse(await f.text()))}]; }
+    else sheets=textSheets(await f.text(),name);
+    impStart(name,sheets);
+  }catch(e){
+    const m=e&&e.message;
+    IM.msg=m==='xlsx-unavailable'?'Reading Excel needs internet the first time. Connect and try again, or save the sheet as CSV.'
+      :m==='pdf'?'A PDF cannot be read here. Open it in Excel or Google Sheets, save it as Excel or CSV, and upload that.'
+      :m==='json'?'That file has no spends in it.'
+      :'Could not read that file. Try saving it as Excel or CSV.';
+    say(IM.msg); toast('Could not read that file');
+  }
+}
+function impPaste(){
+  const t=$('impTxt')?$('impTxt').value:''; IM.txt=t;
+  if(!t.trim()){ toast('Paste some lines first'); return; }
+  impStart('Pasted lines',textSheets(t,'Pasted lines'));
+}
+function impStart(name,sheets){
+  const c=sheets.map(s=>Object.assign({},s,{det:detectCols(s.rows)}));
+  /* a table with real column headings beats reading the lines as free text,
+     which beats a table whose columns had to be guessed */
+  const rank=s=>s.det.score>0?((s.det.head>=0&&!s.syn)?2e6:(s.syn?1e6:0))+s.det.score:0;
+  let best=0; c.forEach((s,i)=>{ if(rank(s)>rank(c[best])) best=i; });
+  IM={stage:'review',name:name,sheets:c,si:best,mode:'Cash',hideDup:true,by:'',catMap:{},msg:''};
+  impUse(best);
+}
+function impUse(si){
+  keepBy(); IM.si=si; const s=IM.sheets[si];
+  IM.head=s.det.head; IM.map=Object.assign({},s.det.map); impBuild(); drawImport(true);
+}
+function impBuild(){
+  const s=IM.sheets[IM.si], rows=s.rows, M=IM.map, g=(r,k)=>M[k]>=0?r[M[k]]:null;
+  let a12=false,b12=false, neg=0, pos=0;
+  for(let i=IM.head+1;i<rows.length;i++){ const r=rows[i]||[];
+    const c=g(r,'date'); if(typeof c==='string'){ const m=c.trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]/);
+      if(m){ if(+m[1]>12) a12=true; if(+m[2]>12) b12=true; } }
+    if(M.inn<0){ const a=amtOf(g(r,'amt')); if(a){ if(a.v<0) neg++; else if(a.v>0) pos++; } } }
+  const dmy=!( !a12 && b12 );
+  const signed=M.inn<0&&neg>0&&pos>0;     /* one column, minus = money out */
+  const out=[], sk={money:0,total:0,none:0};
+  for(let i=IM.head+1;i<rows.length;i++){
+    const r=rows[i]||[]; if(!r.some(c=>cellText(c).trim()!=='')) continue;
+    const what=cellText(g(r,'what')).trim(), cat0=cellText(g(r,'cat')).trim(), payee0=cellText(g(r,'payee')).trim(),
+          mode0=cellText(g(r,'mode')).trim(), rem=cellText(g(r,'rem')).trim(), draw=cellText(g(r,'date')).trim();
+    if(/^(grand\s*)?total\b|^sub[\s-]*total|^opening\b|^closing\b|balance\s*(b\/?f|c\/?f|brought|carried)|brought\s*forward|carried\s*forward/i
+       .test(what||cat0||draw)){ sk.total++; continue; }
+    const A=amtOf(g(r,'amt')), I=amtOf(g(r,'inn'));
+    let amt=0;
+    if(A){
+      if(A.cr||/^cr\.?$/i.test(mode0)){ sk.money++; continue; }
+      if(signed){ if(A.v>0){ sk.money++; continue; } amt=-A.v; } else amt=Math.abs(A.v);
+    }
+    if(!(amt>0)){ if(I&&I.v>0) sk.money++; else sk.none++; continue; }
+    out.push({n:i+1,db:dateBits(g(r,'date'),dmy),raw:draw,what:what,cat0:cat0,payee0:payee0,mode0:mode0,rem:rem,amt:R(amt)});
+  }
+  IM.skip=sk;
+  impDates(out); impSplit(out); impCats(out); impDups(out);
+  IM.rows=out;
+}
+/* Dates, the way a person would read a hand-kept book:
+   · a year that is one off and out of step with the lines around it is a slip
+     of the pen (24/01/25 sitting between two January 2026 lines is 2026);
+   · a line with no date, or one that cannot be a date, goes with the line above;
+   · either way the line is marked "check date" so the owner can look. */
+function impDates(L){
+  const yc={}; L.forEach(r=>{ const b=r.db; if(b&&!b.bad&&b.y) yc[b.y]=(yc[b.y]||0)+1; });
+  const dom=+(Object.keys(yc).sort((a,b)=>yc[b]-yc[a])[0]||new Date().getFullYear());
+  const iso=(y,m,d)=>y+'-'+pad(m,2)+'-'+pad(d,2);
+  const near=(x,lo,hi)=>(!lo||x>=addDays(lo,-40))&&(!hi||x<=addDays(hi,40));
+  const nextDom=i=>{ for(let k=i+1;k<L.length;k++){ const b=L[k].db; if(b&&!b.bad&&b.y===dom) return iso(b.y,b.m,b.d); } return ''; };
+  const nextAny=i=>{ for(let k=i+1;k<L.length;k++){ const b=L[k].db; if(b&&!b.bad&&b.y&&Math.abs(b.y-dom)<=1) return iso(b.y,b.m,b.d); } return ''; };
+  let prev='';
+  L.forEach((r,i)=>{
+    const b=r.db; r.flag=''; r.placed=false; r.iso='';
+    if(b&&!b.bad&&b.y&&Math.abs(b.y-dom)>1) b.bad=true;           /* 2037 in a 2026 book */
+    if(b&&!b.bad){
+      const y=b.y||(prev?+prev.slice(0,4):dom);
+      let x=iso(y,b.m,b.d);
+      if(b.y&&b.y!==dom){
+        const c=iso(dom,b.m,b.d), hi=nextDom(i);
+        if(!near(x,prev,hi)&&near(c,prev,hi)){ x=c; r.flag='Written '+r.raw.replace(/[?*]/g,'')+' — read as '+dom; }
+      }
+      if(!r.flag&&b.mark) r.flag='Marked "'+b.mark+'" in the file — check the date';
+      r.iso=x; prev=x; return;
+    }
+    const at=prev||nextAny(i);
+    if(at){ r.iso=at; r.placed=true;
+      r.flag=(r.raw&&/\d/.test(r.raw)?'Date in the file was "'+r.raw+'"':'No date in the file')+' — placed with '+shortDate(at); }
+  });
+}
+/* "Salary – Shrimanbhau", "Rupesh – Drip irrigation": the name becomes Paid to */
+function impSplit(L){
+  L.forEach(r=>{
+    let note=r.what||'', payee=r.payee0||'';
+    if(!payee){
+      const lb=(r.cat0||'').match(/\(([^)]+)\)/); if(lb&&isName(lb[1])) payee=lb[1].trim();
+      const parts=note.split(/\s+[–—-]\s+/);
+      if(parts.length===2){ const a=parts[0].trim(), b=parts[1].trim(), same=x=>!payee||payee.toLowerCase()===x.toLowerCase();
+        if(isName(b)&&!isName(a)&&same(b)){ payee=b; note=a; }
+        else if(isName(a)&&!isName(b)&&same(a)){ payee=a; note=b; } }
+    }
+    r.note=note||r.cat0||''; r.payee=payee;
+    if(r.rem){ if(/date|year|check|missing|unclear/i.test(r.rem)){ if(!r.flag) r.flag=r.rem; }
+      else r.note=(r.note?r.note+' · ':'')+r.rem; }
+    r.mode=modeOf(r.mode0)||(/\b(upi|neft|imps|rtgs)\b|che?que|\bchq\b/i.test(r.what)?modeOf(r.what):'');
+  });
+}
+function impCats(L){
+  L.forEach(r=>{ if(r.catSet) return;
+    r.cat=(r.cat0&&IM.catMap[r.cat0])?IM.catMap[r.cat0]:catGuess(r.what+' '+r.payee0,r.cat0); });
+  const lab={};
+  L.forEach(r=>{ if(!r.cat0) return; const m=lab[r.cat0]||(lab[r.cat0]={}); const g=catGuess(r.what+' '+r.payee0,r.cat0); m[g]=(m[g]||0)+1; });
+  IM.labs=Object.keys(lab).sort().map(k=>{ const v=lab[k], ks=Object.keys(v).sort((a,b)=>v[b]-v[a]);
+    return {k:k,n:ks.reduce((a,c)=>a+v[c],0),top:ks[0],mixed:ks.length>1}; });
+}
+/* already in FarmBook = same date and amount, or two or three entries on that
+   date that add up to it ("₹2,000 + ₹1,150" written as one line) */
+function impDups(L){
+  const pool={}, t=today();
+  S.expenses.forEach(e=>{ if(e.date) (pool[e.date]=pool[e.date]||[]).push({id:e.id,a:R(+e.amount||0),used:false}); });
+  L.forEach(r=>{ r.dup=null; r.st='new';
+    if(!r.iso){ r.st='bad'; return; }
+    const F=(pool[r.iso]||[]).filter(x=>!x.used), eq=(s)=>Math.abs(s-r.amt)<0.5;
+    let hits=null; const one=F.find(x=>eq(x.a)); if(one) hits=[one];
+    for(let a=0;!hits&&a<F.length;a++) for(let b=a+1;!hits&&b<F.length;b++){
+      if(eq(F[a].a+F[b].a)) hits=[F[a],F[b]];
+      for(let c=b+1;!hits&&c<F.length;c++) if(eq(F[a].a+F[b].a+F[c].a)) hits=[F[a],F[b],F[c]]; }
+    if(hits){ hits.forEach(x=>x.used=true); r.st='dup'; r.dup=hits.map(x=>x.id); return; }
+    if(r.iso>t) r.st='future';
+  });
+  const key=r=>(r.note||'').toLowerCase().replace(/[^a-z]/g,'')+'|'+r.amt, seen={};
+  L.forEach(r=>{ (seen[key(r)]=seen[key(r)]||[]).push(r); });
+  L.forEach(r=>{ r.rep=''; if(!r.placed) return; const o=(seen[key(r)]||[]).find(x=>x!==r);
+    if(o) r.rep='Same words and amount as row '+o.n+' — make sure it is not in twice'; });
+  L.forEach(r=>{ if(r.on===undefined||r.stWas!==r.st) r.on=(r.st==='new'); r.stWas=r.st; });
+}
+
+/* ---------- the two screens ---------- */
+function keepBy(){ if(IM&&$('impBy')) IM.by=val('impBy'); }
+function drawImport(top){
+  if(!IM) return;
+  if(IM.stage==='pick'){
+    openSheet(head('Upload spends','Add a month of spends in one go')+`
+      <div class="drop" id="impDrop">
+        <div style="font-size:30px;line-height:1">📄</div>
+        <b>An Excel, CSV or text file</b>
+        <div class="hint" style="margin:3px 0 11px">.xlsx · .xls · .csv · .tsv · .txt · a FarmBook backup</div>
+        <label class="b o" style="margin:0;cursor:pointer;color:#fff">⬆ Choose a file
+          <input type="file" style="display:none" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.json,text/csv,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="impFile(this.files[0])"></label>
+        <div class="hint" id="impMsg" style="margin-top:9px">${esc(IM.msg||'Each line needs a date and an amount. Your own ledger, a cash book or a bank statement all work.')}</div>
+      </div>
+      <label>Or paste lines</label>
+      <textarea id="impTxt" placeholder="One spend per line, for example&#10;13/01/26  Salary Shrimanbhau  9000&#10;18/01/26  Drip irrigation pipeline  3000">${esc(IM.txt||'')}</textarea>
+      <button class="b g w" style="margin-top:8px" onclick="impPaste()">Read these lines</button>
+      <div class="hint">Nothing is added yet — the next screen shows every line so you can check it first.</div>`);
+    const z=$('impDrop');
+    if(z){ ['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{ e.preventDefault(); z.classList.add('on'); }));
+      ['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{ e.preventDefault(); z.classList.remove('on'); }));
+      z.addEventListener('drop',e=>{ const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) impFile(f); }); }
+    return;
+  }
+  const y=top?0:sheetBox.scrollTop;
+  const L=IM.rows||[], s=IM.sheets[IM.si], M=IM.map, H=IM.head>=0?(s.rows[IM.head]||[]):[];
+  const cnt=st=>L.filter(r=>r.st===st).length, look=L.filter(r=>r.st!=='dup'&&(r.flag||r.rep||r.st==='future'||r.st==='bad')).length;
+  const left=IM.skip.money+IM.skip.total+IM.skip.none;
+  const ncol=Math.max(0,...s.rows.slice(Math.max(0,IM.head),IM.head+40).map(r=>(r||[]).length));
+  const sample=j=>{ for(let i=IM.head+1;i<Math.min(s.rows.length,IM.head+12);i++){ const t=cellText((s.rows[i]||[])[j]).trim(); if(t) return t.slice(0,22); } return ''; };
+  const letter=j=>{ let t='',n=j+1; while(n>0){ const m=(n-1)%26; t=String.fromCharCode(65+m)+t; n=Math.floor((n-1)/26); } return t; };
+  const colOpts=k=>`<option value="-1">— not in the file —</option>`+[...Array(ncol)].map((_,j)=>{
+    const h=cellText(H[j]).trim(); return `<option value="${j}"${M[k]===j?' selected':''}>${esc('Column '+letter(j)+(h?' · '+h.slice(0,30):(sample(j)?' · e.g. '+sample(j):'')))}</option>`; }).join('');
+  const shown=L.filter(r=>!(IM.hideDup&&r.st==='dup'));
+  const real=IM.sheets.filter(x=>!x.alt);
+  const why=[IM.skip.total?IM.skip.total+' total / opening line'+(IM.skip.total>1?'s':''):'',
+    IM.skip.money?IM.skip.money+' money coming in':'', IM.skip.none?IM.skip.none+' with no amount':''].filter(Boolean).join(', ');
+  openSheet(head('Check before adding',esc(IM.name))+`
+    ${real.length>1?`<label>Sheet in this file</label><select onchange="impUse(+this.value)">${IM.sheets.map((x,i)=>x.alt?'':
+      `<option value="${i}"${i===IM.si?' selected':''}>${esc(x.name)}${x.det.score?'':' · no spends found'}</option>`).join('')}</select>`:''}
+    <div class="ist">
+      <div><b class="n">${cnt('new')}</b><span>new spends</span></div>
+      <div><b class="n">${cnt('dup')}</b><span>already in FarmBook</span></div>
+      <div><b class="n" style="color:${look?'var(--orange-d)':'inherit'}">${look}</b><span>to look at</span></div>
+      <div><b class="n">${left}</b><span>lines left out</span></div>
+    </div>
+    ${left?`<div class="hint" style="margin-top:-4px">Left out: ${esc(why)}.</div>`:''}
+    ${!L.length?`<div class="warn">No line with both a date and an amount was found. Pick the right columns below.</div>`:''}
+
+    <details class="imd" ontoggle="IM.oc=this.open"${(IM.oc||M.date<0||M.amt<0||!L.length)?' open':''}><summary>Columns read from the file</summary>
+      <div class="cm">${IMK.map(k=>`<div>${IMF[k]}</div><select onchange="impMap('${k}',+this.value)">${colOpts(k)}</select>`).join('')}</div>
+      <div class="hint">Change one if a column was read wrongly — the list below updates.</div></details>
+
+    ${IM.labs.length?`<details class="imd" ontoggle="IM.ok=this.open"${IM.ok?' open':''}><summary>Kinds in your file → kinds in FarmBook</summary>
+      <div class="cm">${IM.labs.map((l,x)=>`<div>${esc(l.k)} <span class="mu">(${l.n})</span></div>
+        <select onchange="impLab(${x},this.value)">${l.mixed?`<option value=""${IM.catMap[l.k]?'':' selected'}>Guess from each line</option>`:''}
+          ${EXPCATS.map(c=>`<option${(IM.catMap[l.k]||(!l.mixed?l.top:''))===c?' selected':''}>${c}</option>`).join('')}</select>`).join('')}</div>
+      <div class="hint">Each line's kind is guessed from its words first. You can still change any single line below.</div></details>`:''}
+
+    <div class="two">${M.mode<0?`<div><label>Paid by</label><select id="impMode" onchange="IM.mode=this.value">${['Cash','UPI','Bank transfer','Cheque']
+        .map(m=>`<option${IM.mode===m?' selected':''}>${m}</option>`).join('')}</select></div>`:''}
+      <div>${byPicker('impBy','Entered by',IM.by||undefined)}</div></div>
+
+    <label class="chk"><input type="checkbox" ${IM.hideDup?'checked':''} onchange="keepBy();IM.hideDup=this.checked;drawImport()">
+      Hide the ${cnt('dup')} already in FarmBook</label>
+    <div class="br" style="margin-top:8px"><button class="b gh s" onclick="impAll(true)">Tick all new</button>
+      <button class="b gh s" onclick="impAll(false)">Untick all</button></div>
+
+    <div id="impList" style="margin-top:6px">${shown.map(impRowHtml).join('')||'<div class="cs" style="padding:14px 0">Nothing to show here.</div>'}</div>
+    <div class="ifoot"><button class="b o w" id="impGo" onclick="impCommit()"></button>
+      <button class="b gh w" style="margin-top:8px" onclick="IM={stage:'pick',msg:'',txt:''};drawImport()">Choose another file</button></div>`);
+  impFoot();
+  sheetBox.scrollTop=y;
+}
+function impRowHtml(r){
+  const i=IM.rows.indexOf(r), p=[];
+  if(r.st==='new') p.push('<span class="pill ok">new</span>');
+  if(r.st==='dup') p.push('<span class="pill grey">already in FarmBook</span>');
+  if(r.st==='future') p.push('<span class="pill late">date in the future</span>');
+  if(r.st==='bad') p.push('<span class="pill late">no date</span>');
+  if(r.flag) p.push('<span class="pill new">check date</span>');
+  if(r.rep) p.push('<span class="pill new">twice?</span>');
+  const sub=[r.iso?niceDate(r.iso)+' '+r.iso.slice(0,4):'no date',r.payee,'row '+r.n].filter(Boolean).join(' · ');
+  const dupTxt=r.dup?'Matches '+r.dup.map(id=>{ const e=S.expenses.find(x=>x.id===id);
+    return e?esc(e.note||e.cat)+' '+money(e.amount):''; }).join(' + '):'';
+  const fix=(r.flag||r.st==='future'||r.st==='bad')&&r.st!=='dup';
+  return `<div class="ir${r.on?'':' off'}" id="ir${i}">
+    <input type="checkbox" ${r.on?'checked':''}${r.iso?'':' disabled'} onchange="impTick(${i},this.checked)" aria-label="Add this line">
+    <div class="m"><b>${esc(r.note||r.cat)}</b><span>${esc(sub)}</span>
+      <div class="br" style="gap:5px;margin-top:4px">${p.join('')}</div>
+      ${r.flag?`<div class="hint" style="margin-top:3px">📅 ${esc(r.flag)}</div>`:''}
+      ${r.rep?`<div class="hint" style="margin-top:3px">🔁 ${esc(r.rep)}</div>`:''}
+      ${dupTxt?`<div class="hint" style="margin-top:3px">${dupTxt}</div>`:''}
+      <div class="two" style="margin-top:5px">
+        <select onchange="impCat(${i},this.value)" aria-label="Kind">${EXPCATS.map(c=>`<option${r.cat===c?' selected':''}>${c}</option>`).join('')}</select>
+        ${fix?`<input type="date" value="${esc(r.iso||'')}" max="${today()}" onchange="impDate(${i},this.value)" aria-label="Date">`:''}</div>
+    </div>
+    <div class="e"><b class="n">${money(r.amt)}</b></div></div>`;
+}
+function impFoot(){
+  const on=(IM.rows||[]).filter(r=>r.on&&r.iso), t=R(on.reduce((a,r)=>a+r.amt,0)), b=$('impGo'); if(!b) return;
+  b.textContent=on.length?('Add '+on.length+' spend'+(on.length===1?'':'s')+' · '+money(t)):'Tick the spends to add';
+  b.disabled=!on.length; b.style.opacity=on.length?'':'.55';
+}
+function impTick(i,v){ const r=IM.rows[i]; if(!r) return; r.on=!!v; const el=$('ir'+i); if(el) el.classList.toggle('off',!v); impFoot(); }
+function impCat(i,v){ const r=IM.rows[i]; if(r){ r.cat=v; r.catSet=true; } }
+function impDate(i,v){ const r=IM.rows[i]; if(!r||!v) return; keepBy();
+  r.iso=v; r.flag=''; r.placed=false; r.stWas=null; impDups(IM.rows); drawImport(); }
+function impMap(k,j){ keepBy(); IM.map[k]=j; impBuild(); drawImport(); }
+function impLab(x,v){ keepBy(); const l=IM.labs[x]; if(!l) return;
+  if(v) IM.catMap[l.k]=v; else delete IM.catMap[l.k];
+  IM.rows.forEach(r=>{ if(r.cat0===l.k) r.catSet=false; }); impCats(IM.rows); drawImport(); }
+function impAll(v){ keepBy(); IM.rows.forEach(r=>{ if(r.iso) r.on=v?(r.st==='new'):false; }); drawImport(); }
+function impCommit(){
+  keepBy();
+  if(!S.sellers.length){ toast('Add a person in Admin → Order takers first'); return; }
+  if(!IM.by){ toast('Pick who is adding these'); return; }
+  const L=IM.rows.filter(r=>r.on&&r.iso);
+  if(!L.length){ toast('Tick at least one line'); return; }
+  if(L.some(r=>r.iso>today())){ toast('A ticked line has a date in the future — fix its date or untick it'); return; }
+  if(!once('imp|'+IM.name+'|'+L.length)) return;
+  const imp='I'+Date.now().toString(36), base=uid(), mode=($('impMode')&&val('impMode'))||IM.mode||'Cash';
+  L.forEach((r,k)=>{
+    const e={id:base+'-'+k.toString(36),date:r.iso,amount:R(r.amt),cat:EXPCATS.includes(r.cat)?r.cat:'Other',
+      payee:r.payee||'',mode:r.mode||mode,note:r.note||'',byId:IM.by,imp:imp,src:String(IM.name).slice(0,80)};
+    if(r.flag) e.flag=r.flag;
+    S.expenses.push(e); });
+  const n=L.length, t=R(L.reduce((a,r)=>a+r.amt,0));
+  IM=null; save(); shut(); toast('Added '+n+' spend'+(n===1?'':'s')+' · '+money(t)+' ✅'); render();
+}
 
 /* ═══════════════ 10a. INVOICE & RECEIPT PDFs  (jsPDF, MIT licence) ═══════════════ */
 async function jsPDFready(){
