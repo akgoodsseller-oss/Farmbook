@@ -253,6 +253,17 @@ table.led tfoot td{position:sticky;bottom:0;background:var(--white);font-weight:
 .av.id{width:auto;min-width:46px;padding:0 7px;font-size:11.5px;font-weight:700;color:var(--green)}
 .bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden}
 .bar>div{height:100%;background:var(--green);border-radius:6px}
+
+/* ---- orange button with words, and New order in the top bar ---- */
+header .hb{flex:none;border:0;background:var(--orange);color:#fff;font-family:Figtree;font-weight:700;font-size:12.5px;padding:7px 11px;border-radius:20px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+header .hb:active{transform:scale(.97)}
+.fab{width:auto;min-width:56px;height:54px;padding:0 20px 0 15px;border-radius:27px;display:flex;align-items:center;justify-content:center;gap:7px;font-family:Figtree;font-size:15px;font-weight:700;max-width:calc(100vw - 32px)}
+.fab i{font-style:normal;font-size:25px;line-height:1;font-weight:400}
+.fab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fab:active{transform:scale(.97)}
+.fab.mini{padding:0;width:56px;gap:0}
+.fab.mini span{display:none}
+@media(max-width:420px){header.wbtn .logo{display:none}}
 </style>
 </head>
 <body>
@@ -261,13 +272,14 @@ table.led tfoot td{position:sticky;bottom:0;background:var(--white);font-weight:
   <header>
     <div class="logo">🍊</div>
     <div class="t"><b id="hName">FarmBook</b><span id="hDate"></span></div>
+    <button class="hb" id="hOrder" onclick="mOrder()" title="Add a new order">＋ New order</button>
     <div class="sync" id="hSync" onclick="syncNow(true)" title="Refresh from the Sheet">Offline</div>
   </header>
   <div id="priv"></div>
   <div id="upd"></div>
   </div>
   <main id="main"></main>
-  <button class="fab" id="fab" title="New order">＋</button>
+  <button class="fab" id="fab" title="New order" aria-label="New order"><i>＋</i><span>New order</span></button>
   <nav id="nav">
     <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>Home</button>
     <button data-v="diary"><svg viewBox="0 0 24 24"><path d="M12 21v-8.5"/><path d="M12 12.5c0-4.4 3-7 7.5-7 0 4.4-3 7-7.5 7z"/><path d="M12 15c0-3.2-2.4-5.5-6-5.5 0 3.2 2.4 5.5 6 5.5z"/></svg>Diary</button>
@@ -952,7 +964,7 @@ async function mDiag(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
-const APP_BUILD='2026-12-20a';     /* shown in Admin, so you can tell which file a phone has */
+const APP_BUILD='2026-12-23a';     /* shown in Admin, so you can tell which file a phone has */
 
 /* ── the readable tabs fill themselves ──
    The Sheet rewrites its seven readable tabs at most once every 3 minutes,
@@ -1334,7 +1346,42 @@ function render(){ killCharts(); privPaint(); updatePaint();
   $('hDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
   setSync(true);
   ({home:vHome,diary:vDiary,orders:vOrders,stock:vStock,spends:vSpends,money:vMoney,books:vBooks,setup:vSetup}[V])();
+  fabPaint();
 }
+/* ---------- the orange button: the main job of each page ---------- */
+function fabAct(){
+  if(V==='diary') return dyV==='plan'?{t:'Add a routine',fn:()=>mPlan()}
+    :dyV==='trees'?{t:'Add a tree',fn:()=>mTree()}:{t:'Log work',fn:()=>mAct()};
+  if(V==='stock') return {t:'Add stock',lock:true,fn:fabStock};
+  if(V==='spends') return {t:'Add a spend',fn:()=>mExpense()};
+  if(V==='money') return {t:'Money received',fn:()=>mPayment()};
+  if(V==='books') return {t:'Add a customer',fn:()=>mCustomer()};
+  if(V==='setup') return null;                  /* Admin has its own buttons */
+  return {t:'New order',fn:()=>mOrder()};       /* Home and Orders */
+}
+function fabStock(){
+  if(!S.products.length){ mProduct(); return; }
+  if(S.products.length===1){ mStock(S.products[0].id,'in'); return; }
+  openSheet(head('Add stock','Which produce came in?')+`
+    <div class="card pad0" style="box-shadow:none;border:1px solid var(--line);margin-top:10px">
+    ${S.products.map(p=>`<div class="row tap" onclick="mStock('${p.id}','in')"><div class="av">${emo(p.name)}</div>
+      <div class="m"><b>${esc(p.name)}</b><span>${R(stockLeft(p.id))} ${esc(p.unit)} now</span></div><div class="e"><b>›</b></div></div>`).join('')}</div>`);
+}
+function fabPaint(){
+  const f=$('fab'), h=$('hOrder'), a=fabAct();
+  const top=!(V==='home'||V==='orders');              /* there the big button already says New order */
+  if(h){ h.style.display=top?'':'none'; const hd=h.parentNode; if(hd) hd.classList.toggle('wbtn',top); }
+  if(!f) return;
+  if(!a){ f.style.display='none'; return; }
+  f.style.display=''; f.classList.remove('mini');
+  f.innerHTML=`<i>＋</i><span>${esc((a.lock?lockIc():'')+a.t)}</span>`;
+  f.title=a.t; f.setAttribute('aria-label',a.t);
+}
+/* scrolling down shrinks it to the ＋ so it does not sit on the numbers; scrolling up brings the words back */
+let fabY=0;
+window.addEventListener('scroll',()=>{ const f=$('fab'); if(!f) return; const y=window.scrollY||0;
+  if(y>fabY+6&&y>140) f.classList.add('mini'); else if(y<fabY-6||y<80) f.classList.remove('mini');
+  fabY=y; },{passive:true});
 
 /* ---------- SPENDS ---------- */
 /* Two ways to look at the same spends: month by month (the owner's diary),
@@ -1709,7 +1756,7 @@ function vHome(){
           <button class="b gh" onclick="mCustomer()">2 · Add customer</button>
           <button class="b gh" onclick="mSeller()">3 · Add sales person</button>
         </div></div></div>
-      <div class="card"><div class="note">Then tap the big orange <b>＋</b> to add an order — you can even paste a WhatsApp message and it fills itself in.</div></div>`}`;
+      <div class="card"><div class="note">Then tap <b>＋ New order</b> to add an order — you can even paste a WhatsApp message and it fills itself in.</div></div>`}`;
 
   if(!hasChart()) return;
   if(hasS) charts.push(new Chart($('cSpark'),{type:'line',data:{labels:days,datasets:[{data:series,borderColor:'#fff',borderWidth:2.4,tension:.4,pointRadius:0,fill:true,
@@ -1776,7 +1823,7 @@ function vOrders(){
         <div class="m"><b>${esc(c.name||'—')}</b><span>${esc(o.code)} · ${esc(c.code||'')}${s?' · '+esc(s.name):''}</span></div>
         <div class="e"><b class="n">${money(oTotal(o))}</b><span class="pill ${o.status==='Delivered'?'ok':o.status==='Cancelled'?'grey':'new'}">${o.status}</span>
           ${notSaved(o)?'<span class="pill late" title="not in the Sheet yet">● to save</span>':''}</div></div>`;}).join('')+`</div>`
-    :`<div class="card"><div class="empty"><div class="em">📦</div><h3>No orders yet</h3><p>Tap the orange ＋ button. You can type an order or paste a WhatsApp message.</p><button class="b o" onclick="mOrder()">＋ New order</button></div></div>`}`;
+    :`<div class="card"><div class="empty"><div class="em">📦</div><h3>No orders yet</h3><p>Tap <b>＋ New order</b>. You can type an order or paste a WhatsApp message.</p><button class="b o" onclick="mOrder()">＋ New order</button></div></div>`}`;
 }
 
 /* ---------- MONEY ---------- */
@@ -4055,7 +4102,7 @@ function dyToday(){
     <div class="eb">${isT?'Done today':'Done on this day'}</div>
     ${L.length?`${sumChips(daySum(L))}<div class="card pad0">${L.map(actRow).join('')}</div>`
       :`<div class="card"><div class="empty" style="padding:18px"><div class="em">📝</div><h3>Nothing logged ${isT?'yet today':'on this day'}</h3>
-        <p>Tap one of the buttons above, or the orange ＋.</p></div></div>`}
+        <p>Tap one of the buttons above, or <b>＋ Log work</b>.</p></div></div>`}
     <button class="b gh w" style="margin-top:4px" onclick="setDy('log')">See the whole diary ›</button>`;
 }
 function actRow(a){
@@ -4867,7 +4914,7 @@ function exportJSON(){ dl('farmbook-backup-'+today()+'.json',JSON.stringify(S,nu
 
 /* ═══════════════ 11. BOOT ═══════════════ */
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
-$('fab').addEventListener('click',()=>V==='diary'?mAct():mOrder());
+$('fab').addEventListener('click',()=>{ const a=fabAct(); if(a) a.fn(); });
 seedIfNew();
 seedExpenses();
 initSig();
