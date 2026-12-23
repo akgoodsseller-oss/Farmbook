@@ -222,6 +222,37 @@ table.led tfoot td{position:sticky;bottom:0;background:var(--white);font-weight:
 #fsl .fh{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--white);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #fsl .fb{flex:1;overflow:auto;padding:12px 14px 0}
 #fsl .fb table.led{font-size:13px}
+
+/* ---- farm diary ---- */
+.seg{display:flex;gap:6px;margin-top:4px}
+.seg.wrap{flex-wrap:wrap}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 11px;border-radius:11px;font-family:Figtree;font-weight:600;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--green);border-color:var(--green);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 10px;border-radius:20px;font-family:Figtree;font-weight:600;font-size:12px;cursor:pointer}
+.chips button.on{background:var(--green);border-color:var(--green);color:#fff}
+.chips.months button{min-width:44px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.dchips span{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--ink)}
+.qg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qg button{background:var(--card);border:0;box-shadow:var(--sh);border-radius:14px;padding:11px 6px 10px;font-family:Figtree;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:74px}
+.qg button i{font-style:normal;font-size:21px;line-height:1}
+.qg button span{font-size:11.5px;font-weight:600;color:var(--ink);line-height:1.25;text-align:center}
+.qg button:active{transform:scale(.97)}
+.dnav{display:flex;align-items:center;gap:7px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:8px}
+.dnav .m{flex:1;min-width:0;text-align:center}
+.dnav .m b{display:block;font-size:15px}
+.dnav .m span{font-size:11.5px;color:var(--muted)}
+.dnav input{width:42px;padding:8px 4px;color:transparent;flex:none}
+.dnav input::-webkit-datetime-edit{display:none}
+.dnote{display:block;font-size:12px;color:var(--ink);margin-top:3px;white-space:pre-wrap;word-break:break-word}
+.dfields{margin-top:2px}
+.dfields>div,.dfields>.two{margin-top:0}
+.tpick{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:11px;padding:4px 9px 9px;margin-top:6px}
+.tpick .chips button{padding:5px 8px;font-size:11.5px}
+.av.id{width:auto;min-width:46px;padding:0 7px;font-size:11.5px;font-weight:700;color:var(--green)}
+.bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar>div{height:100%;background:var(--green);border-radius:6px}
 </style>
 </head>
 <body>
@@ -239,6 +270,7 @@ table.led tfoot td{position:sticky;bottom:0;background:var(--white);font-weight:
   <button class="fab" id="fab" title="New order">＋</button>
   <nav id="nav">
     <button class="on" data-v="home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>Home</button>
+    <button data-v="diary"><svg viewBox="0 0 24 24"><path d="M12 21v-8.5"/><path d="M12 12.5c0-4.4 3-7 7.5-7 0 4.4-3 7-7.5 7z"/><path d="M12 15c0-3.2-2.4-5.5-6-5.5 0 3.2 2.4 5.5 6 5.5z"/></svg>Diary</button>
     <button data-v="orders"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg>Orders</button>
     <button data-v="stock"><svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5 3.5 16.5z"/><path d="M3.5 7.5 12 11.5l8.5-4"/><path d="M12 11.5v9"/></svg>Stock</button>
     <button data-v="spends"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v13H4z"/><path d="M8 12h8"/><path d="M12.5 9.5 16 12l-3.5 2.5"/></svg>Spends</button>
@@ -273,9 +305,9 @@ const CONFIG = {
 /* ═══════════════ 1. DATA ═══════════════ */
 const KEY='farmbook_v1';
 const BLANK={farm:{name:'',upi:'',mobile:'',leadDays:2,shipFee:0,pin:''},sheetUrl:'',customers:[],sellers:[],products:[],
-  orders:[],payments:[],expenses:[],stockLogs:[],budgets:{},seq:{R:0,W:0,H:0,C:0,order:0,person:0},
+  orders:[],payments:[],expenses:[],stockLogs:[],trees:[],acts:[],plans:[],budgets:{},seq:{R:0,W:0,H:0,C:0,order:0,person:0},
   tomb:{},farmU:0,farmV:{},syncedAt:0,since:0,clean:{},cleanFarmU:-1,cleanTomb:'{}',oneTrip:null,
-  tabsAt:0,tabsWaiting:false,everSynced:false,seeded:false,who:''};
+  tabsAt:0,tabsWaiting:false,everSynced:false,seeded:false,who:'',connV:0};
 /* Produce and people you start with — edit or delete them any time in Setup. */
 const SEED_PRODUCTS=[
   {id:'seed-mosambi',name:'Organic Mosambi',unit:'kg',cost:0,stock:0,low:20,fresh:true,
@@ -291,7 +323,7 @@ function load(){
      template itself and survive "Delete all data". */
   const fresh=()=>JSON.parse(JSON.stringify(BLANK));
   let d; try{ d=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||{}); }catch(e){ d=fresh(); }
-  ['customers','sellers','products','orders','payments','expenses','stockLogs'].forEach(k=>{
+  ['customers','sellers','products','orders','payments','expenses','stockLogs','trees','acts','plans'].forEach(k=>{
     if(!Array.isArray(d[k])) d[k]=[]; });
   if(!d.budgets||typeof d.budgets!=='object') d.budgets={};
   if(!d.seq||typeof d.seq!=='object') d.seq={R:0,W:0,H:0,C:0,order:0,person:0};
@@ -646,7 +678,18 @@ function matchProduct(name){
    (JSONP), because that works even when the file is opened straight
    off the phone with no web address.
    ══════════════════════════════════════════════════════════════ */
-const SYNC_LISTS=['customers','sellers','products','orders','payments','expenses','stockLogs'];
+const SYNC_LISTS=['customers','sellers','products','orders','payments','expenses','stockLogs','trees','acts','plans'];
+/* The farm diary needs connector v6 in the Sheet. An older connector would
+   quietly drop diary records, and the app would then wait for them forever,
+   holding up the orders too. So until the Sheet says v6, diary records stay
+   safe on this phone and everything else syncs exactly as before. */
+const DIARY_LISTS=['trees','acts','plans'];
+const diaryOK=()=>!S.sheetUrl||Number(S.connV||0)>=6;
+const sendable=k=>diaryOK()||DIARY_LISTS.indexOf(k)<0;
+function diaryWaiting(){ let c=0; DIARY_LISTS.forEach(k=>(S[k]||[]).forEach(r=>{ if(r&&r.id&&isDirty(r)) c++; })); return c; }
+function noteConn(v){ if(v===undefined||v===null) return;
+  const was=diaryOK(); S.connV=Number(v)||0;
+  if(!was&&diaryOK()&&diaryWaiting()) wantAgain=true; }
 let SIG={}, syncing=false, lastSync=0, syncTimer=null, pending=0, lastErr='', syncState='', wantAgain=false;
 
 const sigOf=r=>JSON.stringify(r,(k,v)=>k==='u'?undefined:v);
@@ -677,12 +720,12 @@ const isDirty=r=>Number(r.u||0)!==Number(S.clean[r.id]);
 const tombSig=()=>JSON.stringify(S.tomb||{});
 const tombDirty=()=>tombSig()!==(S.cleanTomb||'{}');
 function countPending(){ let c=tombDirty()?1:0;
-  SYNC_LISTS.forEach(k=>(S[k]||[]).forEach(r=>{ if(r&&r.id&&isDirty(r)) c++; }));
+  SYNC_LISTS.filter(sendable).forEach(k=>(S[k]||[]).forEach(r=>{ if(r&&r.id&&isDirty(r)) c++; }));
   if(Number(S.farmU||0)!==Number(S.cleanFarmU)) c++;
   return c; }
 function delta(){
   const d={tomb:S.tomb||{},seq:S.seq,farmU:0}, mark=[];
-  SYNC_LISTS.forEach(k=>{ const out=(S[k]||[]).filter(r=>r&&r.id&&isDirty(r));
+  SYNC_LISTS.filter(sendable).forEach(k=>{ const out=(S[k]||[]).filter(r=>r&&r.id&&isDirty(r));
     if(out.length) d[k]=out;
     out.forEach(r=>mark.push([r.id,Number(r.u||0)])); });
   let sentFarm=false;
@@ -877,7 +920,12 @@ async function mDiag(){
   try{ ans=await jsonp(url+'?since=0',15000); }catch(e){ jerr=String(e&&e.message||e); }
 
   if(ans && ans.ok && ans.v!==undefined){
-    html+=line(true,'The app can read your Sheet, and the connector is up to date (v'+ans.v+')');
+    noteConn(ans.v);
+    if(Number(ans.v)>=6) html+=line(true,'The app can read your Sheet, and the connector is up to date (v'+ans.v+')');
+    else html+=line(false,'The app can read your Sheet, but its connector is v'+esc(ans.v)+'. The farm diary needs v6')
+      +`<div class="warn">Orders, money and spends are fine. To share the diary too: Admin → Set up my Google Sheet →
+        <b>Copy the code</b> → in the Sheet, Extensions → Apps Script → paste over everything → Save →
+        <b>Deploy → Manage deployments → pencil → Version: New version → Deploy</b>. The link stays the same.</div>`;
     S.oldConn=false; S.everSynced=true;
     const n=countPending();
     html+=line(n===0,n===0?'Nothing is waiting to save':(n+' change'+(n>1?'s':'')+' still waiting'));
@@ -904,7 +952,7 @@ async function mDiag(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
-const APP_BUILD='2026-12-19a';     /* shown in Admin, so you can tell which file a phone has */
+const APP_BUILD='2026-12-20a';     /* shown in Admin, so you can tell which file a phone has */
 
 /* ── the readable tabs fill themselves ──
    The Sheet rewrites its seven readable tabs at most once every 3 minutes,
@@ -963,7 +1011,7 @@ async function quietTabs(){
   try{
     const r=await jsonp(S.sheetUrl+'?tabs=1&since='+(Number(S.since)||0),40000);
     if(r&&r.ok){
-      if(r.data){ mergeDown(r.data); markClean(r.data,[],null); }
+      if(r.data){ noteConn(r.v); mergeDown(r.data); markClean(r.data,[],null); }
       if(r.tabsDone!==false){ S.tabsWaiting=false; S.tabsAt=Date.now(); }
       else tabTimer=setTimeout(quietTabs,60000);   /* Sheet was busy - try later */
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -978,7 +1026,7 @@ async function tidySheet(){
   toast('Updating the Sheet…');
   try{
     const r=await jsonp(S.sheetUrl+'?tabs=1&since='+(Number(S.since)||0),40000);
-    if(r&&r.ok){ if(r.data){ mergeDown(r.data); markClean(r.data,[],null); }
+    if(r&&r.ok){ if(r.data){ noteConn(r.v); mergeDown(r.data); markClean(r.data,[],null); }
       const done=(r.tabsDone!==false);
       if(done){ S.tabsWaiting=false; S.tabsAt=Date.now(); }
       try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -1074,6 +1122,7 @@ async function sync(loud,pull){
       }
       if(!out||!out.ok||!out.data){ lastErr='the Sheet reported a problem'; continue; }
       if(!landed(out.data,mark)){ lastErr='the Sheet was busy'; kind='busy'; continue; }
+      noteConn(out.v);
       mergeDown(out.data);
       markClean(out.data,mark,dd);   /* only now is anything treated as saved */
       /* a working two-step sync means the signal is fine, so give the fast
@@ -1284,7 +1333,7 @@ function render(){ killCharts(); privPaint(); updatePaint();
   $('hName').textContent=S.farm.name||'FarmBook';
   $('hDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
   setSync(true);
-  ({home:vHome,orders:vOrders,stock:vStock,spends:vSpends,money:vMoney,books:vBooks,setup:vSetup}[V])();
+  ({home:vHome,diary:vDiary,orders:vOrders,stock:vStock,spends:vSpends,money:vMoney,books:vBooks,setup:vSetup}[V])();
 }
 
 /* ---------- SPENDS ---------- */
@@ -1627,6 +1676,7 @@ function vHome(){
         <div><b class="n">${money(S.payments.filter(p=>p.date===today()).reduce((s,p)=>s+p.amount,0))}</b><span>Cash received</span></div>
       </div>
     </div>
+    ${diaryHomeCard()}
     ${S.products.length?`<div class="eb">Stock right now <span style="float:right;font-weight:600;color:var(--muted);font-size:11.5px" onclick="go('stock')">see all ›</span></div>
     <div class="card pad0">
       ${S.products.slice(0,4).map(p=>{const r=stockBook(p.id);
@@ -1901,6 +1951,9 @@ function vSetup(){
 
     <div class="card"><h3>Sharing with the other phones</h3>
       <div class="cs">${S.sheetUrl?'All three phones read from and write to your Sheet':'Not linked yet'}</div>
+      ${S.sheetUrl&&S.connV&&S.connV<6?`<div class="warn" style="margin-bottom:10px">The farm diary is not reaching the Sheet yet: the Sheet
+        has connector v${esc(S.connV)}, and the diary needs v6.${diaryWaiting()?' '+diaryWaiting()+' diary entr'+(diaryWaiting()===1?'y is':'ies are')+' waiting on this phone.':''}
+        <button class="b gh s" style="margin-top:7px;background:#fff" onclick="mConnector()">Get the new Sheet code</button></div>`:''}
       ${S.sheetUrl?`<div class="note">Change a price or the stock here and it reaches the other phones the next time they
           open the app, swipe down, or tap <b>↻ Refresh</b>. Their orders come back to you the same way.</div>
         <button class="b g w" style="margin-top:11px" onclick="syncNow(true)">↻ Refresh now</button>
@@ -2651,11 +2704,11 @@ function mConnector(){
     and for that record the later change wins. Deletions are kept in a
     list of their own so a deleted item cannot come back to life.       */
 
-var LISTS = ['customers','sellers','products','orders','payments','expenses','stockLogs'];
+var LISTS = ['customers','sellers','products','orders','payments','expenses','stockLogs','trees','acts','plans'];
 var BLOB  = '_data';
 var TAB_GAP = 180000;      /* rewrite the readable tabs at most once every 3 minutes */
 var SV = 0;                /* the Sheet's own counter - see sliceSince_ */
-var VER = 5;               /* the app checks this, so it can tell you when
+var VER = 6;               /* the app checks this, so it can tell you when
                               an older copy of this file is still installed */
 
 function doPost(e){
@@ -2764,7 +2817,7 @@ function writeBlob_(ss,d){
     var take = Math.min(N, t.length-at);
     /* never let the NEXT chunk start with a character Sheets would read
        as a formula, or the master copy comes back corrupted */
-    while(take > 1 && at+take < t.length && "=+-@'\"".indexOf(t.charAt(at+take)) >= 0) take--;
+    while(take > 1 && at+take < t.length && "=+-@'\\\"".indexOf(t.charAt(at+take)) >= 0) take--;
     rows.push([t.substr(at,take)]);
     at += take;
   }
@@ -3017,6 +3070,33 @@ function writeTabs_(ss,d){
   upsert_(ss,'Stock',['ID','Date','Produce','Change','Unit','What happened','Why','Note','Recorded by'],
     (d.stockLogs||[]).map(function(g){
       return [g.id,g.date,g.name,g.qty,g.unit||'',g.kind||'',g.why||'',g.note||'',nm_(g.byId)||g.who||'']; }));
+
+  /* the farm diary */
+  var GN = { water:'Watering & irrigation', land:'Land & soil work', plant:'Sowing, planting & nursery',
+             feed:'Manure & nutrition', protect:'Plant protection', care:'Tree & canopy care', weed:'Weeding & upkeep',
+             harvest:'Harvest & selling', animal:'Livestock & dairy', compost:'Compost & home-made inputs',
+             machine:'Machines, power & buildings', people:'Labour & people', weather:'Weather & observations' };
+  function where_(s){ s = s||{};
+    if(s.t==='farm') return 'Whole farm'; if(s.t==='block') return s.b||''; if(s.t==='crop') return 'All '+(s.c||'');
+    if(s.t==='trees') return s.codes||''; return ''; }
+  var acts = (d.acts||[]).slice().sort(function(x,y){ x=String(x.date||''); y=String(y.date||''); return x<y?-1:x>y?1:0; });
+  upsert_(ss,'Diary',['ID','Date','Time of day','Status','Kind of work','Activity','Where','Plants','Hours','Quantity','Unit',
+      'Material','Dose','Method','Workers','Pest / disease','How bad','Produce','Animals','Rain (mm)','Max C','Min C','Cost',
+      'Follow up on','Note','Done by'],
+    acts.map(function(a){ var s = a.sc||{};
+      return [a.id,a.date||'',a.part||'',a.st||'Done',GN[a.grp]||a.grp||'',a.name||'',where_(s),s.n||'',a.hrs||'',a.qty||'',
+        a.unit||'',a.inp||'',a.dose||'',a.meth||'',a.wk||'',a.pest||'',a.sev||'',a.prod||'',a.ani||'',a.rain||'',a.tmax||'',
+        a.tmin||'',a.cost||'',a.next||'',a.note||'',nm_(a.byId)]; }));
+  upsert_(ss,'Trees',['ID','Tree no','Crop','Variety','Kind','Block','Row','Place in row','Planted on','From','Rootstock','Health','Note'],
+    (d.trees||[]).map(function(t){
+      return [t.id,t.code||'',t.crop||'',t.variety||'',t.kind||'',t.block||'',t.row||'',t.pos||'',t.planted||'',
+        t.source||'',t.stock||'',t.status||'',t.note||'']; }));
+  var MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  upsert_(ss,'Routines',['ID','Activity','Kind of work','How often','Only in','Where','Next due','Last done','Active','Note'],
+    (d.plans||[]).map(function(p){ var n = Number(p.every)||1, u = p.per||'day', m = [];
+      for(var i=0;i<(p.months||[]).length;i++) m.push(MN[p.months[i]-1]);
+      return [p.id,p.name||'',GN[p.grp]||'','Every '+(n===1?u:n+' '+u+'s'),m.join(', '),where_(p.sc),p.due||'',p.last||'',
+        p.on===false?'Paused':'Yes',p.note||'']; }));
 }
 
 function byId_(list,id){
@@ -3037,6 +3117,8 @@ function sameRow_(a,b){
   for(var i=0;i<a.length;i++) if(norm_(a[i])!==norm_(b[i])) return false;
   return true;
 }
+function safe_(v){ return (typeof v==='string' && /^[=+@-]/.test(v)) ? "'"+v : v; }
+function safeRow_(r){ var o = []; for(var i=0;i<r.length;i++) o.push(safe_(r[i])); return o; }
 function upsert_(ss,name,head,rows){
   var sh = ss.getSheetByName(name) || ss.insertSheet(name);
   if(sh.getLastRow()===0){
@@ -3053,26 +3135,31 @@ function upsert_(ss,name,head,rows){
   var last = sh.getLastRow(), seen = {};
   if(last>1){
     var cur = sh.getRange(2,1,last-1,head.length).getValues();
-    var blank = [];
+    var blank = [], next = [], changed = [];
     for(var i=0;i<head.length;i++) blank.push('');
     for(var c=0;c<cur.length;c++){
       var k = String(cur[c][0]);
-      if(k==='') continue;
-      if(keep.hasOwnProperty(k)){
+      if(k===''){ next.push(safeRow_(cur[c])); continue; }
+      if(keep.hasOwnProperty(k) && !seen[k]){
         seen[k] = true;
-        if(!sameRow_(cur[c], keep[k]))
-          sh.getRange(c+2,1,1,head.length).setValues([keep[k]]);
+        if(sameRow_(cur[c], keep[k])) next.push(safeRow_(cur[c]));
+        else { next.push(safeRow_(keep[k])); changed.push(c); }
       }else{
-        sh.getRange(c+2,1,1,head.length).setValues([blank]);   /* deleted elsewhere */
+        next.push(blank); changed.push(c);                     /* deleted elsewhere */
       }
     }
+    if(changed.length > 25) sh.getRange(2,1,cur.length,head.length).setValues(next);
+    else for(var x=0;x<changed.length;x++) sh.getRange(changed[x]+2,1,1,head.length).setValues([next[changed[x]]]);
   }
   var add = [];
-  for(var r2=0;r2<rows.length;r2++) if(!seen[String(rows[r2][0])]) add.push(rows[r2]);
+  for(var r2=0;r2<rows.length;r2++) if(!seen[String(rows[r2][0])]) add.push(safeRow_(rows[r2]));
   if(add.length) sh.getRange(sh.getLastRow()+1,1,add.length,head.length).setValues(add);
 }`;
   openSheet(head('Link a Google Sheet','One-time, about 3 minutes')+`
     <div class="note">This is optional. Without it the app still works fully — it just saves on this phone only.</div>
+    <div class="note" style="margin-top:8px"><b>Already linked, just updating the code?</b> Open the Sheet → Extensions → Apps Script →
+      paste the new code over everything → Save → <b>Deploy → Manage deployments → pencil ✏️ → Version: New version → Deploy</b>.
+      Do not make a new deployment: then the link stays the same and no phone needs changing.</div>
     <ol style="padding-left:20px;font-size:13.5px;line-height:1.7;margin:12px 0">
       <li>Open <b>drive.google.com</b> → New → <b>Google Sheets</b>. Name it e.g. "Farm Book Data".</li>
       <li>In that sheet: <b>Extensions → Apps Script</b>.</li>
@@ -3583,6 +3670,1003 @@ function impCommit(){
   IM=null; save(); shut(); toast('Added '+n+' spend'+(n===1?'':'s')+' · '+money(t)+' ✅'); render();
 }
 
+/* ═══════════════ 8c. FARM DIARY — daily work, every tree, routines ═══════════════
+   Three lists, all shared through the Google Sheet like everything else:
+     trees  – every numbered tree, plant and sapling (O-001, M-12 …)
+     acts   – every piece of work done or planned on the farm
+     plans  – routines that come round again: daily, weekly, monthly, yearly, seasonal
+   Everything is picked from lists, and every list has "something else" so nothing
+   that happens on the farm is left out. */
+
+/* ---------- the lists ---------- */
+const UNITS_ALL=['hours','minutes','litres','ml','kg','g','quintal','tonnes','bags','trolleys','tractor trips','tanks (pumps)',
+  'crates','boxes','dozen','pieces','fruits','plants','trees','pits','rows','beds','traps','acres','guntha','hectare','metres','feet',
+  'mm','workers','days','₹ per kg','% trees'];
+const INPUTS={
+  fert:['Urea','DAP','SSP (Single super phosphate)','MOP (Potash)','SOP (0:0:50)','10:26:26','12:32:16','15:15:15','19:19:19','20:20:0',
+    '13:0:45 (Potassium nitrate)','0:52:34 (MKP)','12:61:0 (MAP)','13:40:13','Calcium nitrate','Magnesium sulphate','Ammonium sulphate',
+    'Zinc sulphate','Ferrous sulphate','Manganese sulphate','Copper sulphate','Borax / Boron 20%','Micronutrient mix','Humic acid',
+    'Fulvic acid','Seaweed extract','Phosphoric acid','Neem cake','Castor cake','Bone meal'],
+  bio:['Jeevamrut','Ghanjeevamrut','Beejamrut','Panchagavya','Dashparni ark','Neemastra','Agniastra','Brahmastra','Vermiwash',
+    'Cow urine (gomutra)','Buttermilk spray','Trichoderma','Pseudomonas','Bacillus subtilis','PSB','KSB','Azotobacter','Rhizobium',
+    'Azospirillum','Mycorrhiza (VAM)','Beauveria','Metarhizium','Verticillium','Bio-mix','Waste decomposer','Neem oil'],
+  manure:['FYM (cow dung manure)','Vermicompost','Compost','Poultry manure','Goat / sheep manure','Press mud','Neem cake','Green manure'],
+  pest:['Neem oil (Azadirachtin)','Imidacloprid','Thiamethoxam','Acetamiprid','Lambda-cyhalothrin','Cypermethrin','Deltamethrin',
+    'Emamectin benzoate','Spinosad','Abamectin','Profenofos','Quinalphos','Fipronil','Spirotetramat','Buprofezin','Diafenthiuron',
+    'Chlorantraniliprole','Flubendiamide','Fenpyroximate','Propargite','Spray oil (mineral oil)','Rodamil'],
+  fung:['Copper oxychloride','Copper hydroxide','Bordeaux mixture','Mancozeb','Carbendazim','Metalaxyl + Mancozeb','Fosetyl-Al',
+    'Azoxystrobin','Hexaconazole','Propiconazole','Tebuconazole','Difenoconazole','Wettable sulphur','Streptocycline','Kasugamycin',
+    'Trichoderma','Pseudomonas'],
+  herb:['Glufosinate ammonium','Glyphosate','Pendimethalin','Oxyfluorfen','2,4-D','Metribuzin'],
+  pgr:['GA3 (Gibberellic acid)','NAA (Planofix)','2,4-D (low dose)','Paclobutrazol (Cultar)','Ethrel (Ethephon)','Cycocel','Brassinolide','Salicylic acid'],
+  chem:['Phosphoric acid','Nitric acid','Hydrochloric acid','Bleaching powder','Sodium hypochlorite'],
+  soil:['Gypsum','Agricultural lime','Dolomite','Sulphur (soil)'],
+  gm:['Sunhemp','Dhaincha','Cowpea','Moong'],
+  paste:['Bordeaux paste','Copper oxychloride paste','Lime wash','Lime + copper paste'],
+  traps:['Fruit fly trap (methyl eugenol)','Pheromone trap','Yellow sticky trap','Blue sticky trap','Light trap','Bait trap'],
+  rodent:['Bromadiolone bait','Zinc phosphide bait','Rat traps','Burrow smoking'],
+  feed:['Green fodder','Hybrid napier','Maize fodder','Lucerne','Dry fodder (kadba)','Wheat straw (bhusa)','Silage','Cattle feed (pellets)',
+    'Oil cake (pend)','Cotton seed cake','Mineral mixture','Salt','Jaggery'],
+  vet:['FMD vaccine','HS vaccine','BQ vaccine','Brucella vaccine','LSD (lumpy skin) vaccine','Deworming bolus','Liver tonic','Calcium supplement',
+    'Mineral mixture','Antibiotic (by vet)','Mastitis treatment','Tick / lice spray'],
+  fuel:['Diesel','Petrol','Engine oil','Grease','2T oil'],
+  machine:['Sprayer','Brush cutter','Tractor','Power tiller','Rotavator','Pump / motor','Chaff cutter','Generator'],
+  seed:[], buy:[]
+};
+const METHODS={
+  irr:['Drip','Sprinkler','Flood / basin','Furrow','Hand / pipe','Rain gun'],
+  apply:['Through drip (fertigation)','Foliar spray','Soil application / broadcast','Ring / basin around tree','Soil drench','Trunk paste / painting','Seed treatment','Dusting'],
+  spray:['Knapsack (hand) sprayer','Battery sprayer','Power sprayer (HTP)','Tractor sprayer','Drone'],
+  power:['By hand','Bullock','Tractor','Power tiller','Hired machine'],
+  mulch:['Plastic mulch','Straw / dry leaves','Sugarcane trash','Grass','Live mulch'],
+  sow:['Line sowing','Broadcasting','Dibbling','Seed drill','Tray / nursery'],
+  bahar:['Ambia bahar (flowering Jan–Feb)','Mrig bahar (flowering Jun–Jul)','Hasta bahar (flowering Sep–Oct)']
+};
+const PESTS=['Citrus psylla','Leaf miner','Aphids','Thrips','Mites','Mealybug','Whitefly','Scale insects','Fruit fly','Fruit sucking moth',
+  'Bark eater caterpillar','Lemon butterfly','Termites','Stem borer','Shoot borer','Fruit borer','Mango hopper','Stone weevil',
+  'Fall armyworm','Pod borer','Nematodes','Snails / slugs','Gummosis / Phytophthora','Root rot','Citrus canker','Citrus greening (HLB)',
+  'Tristeza','Die-back','Powdery mildew','Downy mildew','Anthracnose','Scab','Sooty mould','Leaf spot','Wilt','Damping off','Blight',
+  'Mosaic virus','Fruit drop','Fruit cracking','Sun scald','Yellowing (deficiency)','Frost damage','Rats','Birds','Monkeys','Nilgai / wild boar'];
+const SEV=['Not seen','Low','Medium','High','Severe'];
+const DAYPART=['Early morning','Morning','Afternoon','Evening','Night'];
+const CROPS=['Orange (Santra)','Mosambi (Sweet lime)','Lemon','Mango','Guava','Pomegranate','Custard apple','Chikoo','Papaya','Banana',
+  'Coconut','Jamun','Amla','Fig','Drumstick','Teak','Bamboo','Rose','Marigold','Cotton','Soybean','Tur','Wheat','Gram','Onion','Vegetables','Fodder'];
+const TREE_KIND=['Tree','Sapling','Plant','Vine','Bush','Palm'];
+const TREE_ST=['Healthy','Needs care','Sick','Dead','Replaced','Removed'];
+const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* f = details asked:  h hours · q quantity+unit · m method · i material+dose · p pest/disease+severity
+   w workers · y harvest (produce+qty) · r rainfall · t temperature · v damage level · a animal(s)
+   c = the kind of spend it becomes if money was paid */
+const AG=[
+ ['water','💧','Watering & irrigation',[
+   ['drip','Drip irrigation','hq','litres',{m:'irr',md:'Drip',c:'Irrigation'}],
+   ['flood','Flood / basin irrigation','hq','litres',{m:'irr',md:'Flood / basin',c:'Irrigation'}],
+   ['sprk','Sprinkler irrigation','h','',{m:'irr',md:'Sprinkler',c:'Irrigation'}],
+   ['handw','Hand / pipe watering','hq','litres',{c:'Irrigation'}],
+   ['fertig','Fertigation (fertilizer through drip)','hiq','kg',{i:'fert',c:'Fertilizer'}],
+   ['bioirr','Jeevamrut / bio-input through drip','iq','litres',{i:'bio',c:'Fertilizer'}],
+   ['filter','Drip filter cleaning','w','',{c:'Irrigation'}],
+   ['flush','Lateral flushing / emitter cleaning','w','',{c:'Irrigation'}],
+   ['acid','Acid / chlorine treatment of drip lines','iq','litres',{i:'chem',c:'Irrigation'}],
+   ['leak','Pipeline / drip repair','w','',{c:'Irrigation'}],
+   ['pump','Motor / pump run','h','',{c:'Electricity'}],
+   ['well','Well / borewell water level','q','feet',{}],
+   ['tank','Tank / farm pond filling','hq','litres',{c:'Irrigation'}]]],
+ ['land','🚜','Land & soil work',[
+   ['plough','Ploughing','qmw','acres',{m:'power',c:'Farm labour'}],
+   ['harrow','Harrowing / rotavator / cultivator','qm','acres',{m:'power',c:'Farm labour'}],
+   ['level','Levelling','qm','acres',{m:'power',c:'Farm labour'}],
+   ['beds','Bed / ridge / furrow making','qmw','rows',{m:'power',c:'Farm labour'}],
+   ['pits','Pit digging','qw','pits',{c:'Farm labour'}],
+   ['pitfill','Pit filling (soil + manure)','qiw','pits',{i:'manure',c:'Farm labour'}],
+   ['basin','Basin / ring making around trees','qw','trees',{c:'Farm labour'}],
+   ['mulch','Mulching','qmw','trees',{m:'mulch',c:'Farm labour'}],
+   ['drain','Drainage / trench work','qw','metres',{c:'Farm labour'}],
+   ['gypsum','Gypsum / lime application','iq','kg',{i:'soil',c:'Fertilizer'}],
+   ['greenm','Green manure (sowing / ploughing in)','iq','kg',{i:'gm',c:'Seeds'}],
+   ['soiltest','Soil sample sent for testing','','',{c:'Other'}],
+   ['leaftest','Leaf / petiole sample sent for testing','','',{c:'Other'}],
+   ['report','Soil / leaf test report received','','',{}]]],
+ ['plant','🌱','Sowing, planting & nursery',[
+   ['sow','Seed sowing','iqm','kg',{i:'seed',m:'sow',c:'Seeds'}],
+   ['seedtr','Seed treatment','iq','g',{i:'bio',c:'Seeds'}],
+   ['nursery','Nursery bed / tray sowing','iq','trays',{i:'seed',c:'Seeds'}],
+   ['transpl','Transplanting','qw','plants',{c:'Farm labour'}],
+   ['plantnew','Planting new saplings / trees','qw','plants',{c:'Plants & saplings'}],
+   ['gapfill','Gap filling (replacing dead plants)','qw','plants',{c:'Plants & saplings'}],
+   ['graft','Grafting / budding','qw','plants',{c:'Farm labour'}],
+   ['stake','Staking / bamboo support','qw','plants',{c:'Tools & equipment'}],
+   ['harden','Hardening of saplings','q','plants',{}]]],
+ ['feed','🧪','Manure & nutrition',[
+   ['fym','FYM / compost application','iqw','trolleys',{i:'manure',c:'Manure (FYM)'}],
+   ['vermi','Vermicompost application','qw','kg',{c:'Manure (FYM)'}],
+   ['basal','Fertilizer — basal dose','iqmw','kg',{i:'fert',m:'apply',c:'Fertilizer'}],
+   ['topd','Fertilizer — top dressing','iqm','kg',{i:'fert',m:'apply',c:'Fertilizer'}],
+   ['foliar','Foliar nutrient spray','iqm','litres',{i:'fert',m:'spray',c:'Fertilizer'}],
+   ['micro','Micronutrients (zinc, boron, iron …)','iqm','kg',{i:'fert',m:'apply',c:'Fertilizer'}],
+   ['biofert','Bio-fertilizer (PSB, Azotobacter, Trichoderma …)','iqm','kg',{i:'bio',m:'apply',c:'Fertilizer'}],
+   ['jeev','Jeevamrut / Ghanjeevamrut applied','iqm','litres',{i:'bio',m:'apply',c:'Fertilizer'}],
+   ['panch','Panchagavya / Dashparni ark applied','iqm','litres',{i:'bio',m:'apply',c:'Fertilizer'}],
+   ['pgr','Growth regulator (GA3, NAA, paclobutrazol …)','iqm','ml',{i:'pgr',m:'apply',c:'Fertilizer'}]]],
+ ['protect','🛡️','Plant protection',[
+   ['inspray','Insecticide spray','iqmpw','litres',{i:'pest',m:'spray',c:'Pesticide'}],
+   ['fungspray','Fungicide spray','iqmpw','litres',{i:'fung',m:'spray',c:'Pesticide'}],
+   ['orgspray','Organic spray (neem oil, dashparni …)','iqmp','litres',{i:'bio',m:'spray',c:'Pesticide'}],
+   ['herbspray','Weedicide spray','iqm','litres',{i:'herb',m:'spray',c:'Pesticide'}],
+   ['drench','Soil drench (fungicide / bio)','iqp','litres',{i:'fung',c:'Pesticide'}],
+   ['paste','Bordeaux paste / trunk painting','iqw','trees',{i:'paste',c:'Pesticide'}],
+   ['traps','Traps put up / changed','iq','traps',{i:'traps',c:'Pesticide'}],
+   ['scout','Pest scouting (looked for pests)','p','',{}],
+   ['dscout','Disease check','p','',{}],
+   ['rodent','Rodent control','iq','',{i:'rodent',c:'Pesticide'}],
+   ['guard','Guarding from animals / birds','hw','',{c:'Daily wages'}],
+   ['sanit','Removed infected parts / fallen fruit','qw','kg',{c:'Farm labour'}]]],
+ ['care','✂️','Tree & canopy care',[
+   ['prune','Pruning','qw','trees',{c:'Farm labour'}],
+   ['train','Training / shaping young trees','qw','trees',{c:'Farm labour'}],
+   ['sucker','Water shoots / suckers removed','qw','trees',{c:'Farm labour'}],
+   ['deadw','Dead / diseased wood removed','qw','trees',{c:'Farm labour'}],
+   ['bahar','Bahar treatment','m','',{m:'bahar'}],
+   ['stress','Water stress started (for flowering)','','',{}],
+   ['release','Stress released — first irrigation','h','',{c:'Irrigation'}],
+   ['flthin','Flower thinning / deblossoming','qw','trees',{c:'Farm labour'}],
+   ['frthin','Fruit thinning','qw','trees',{c:'Farm labour'}],
+   ['bag','Fruit bagging','qw','fruits',{c:'Farm labour'}],
+   ['prop','Propping branches for fruit load','qw','trees',{c:'Tools & equipment'}],
+   ['health','Tree health check','p','',{}],
+   ['flower','Flowering seen','q','% trees',{}],
+   ['fset','Fruit set seen','q','% trees',{}],
+   ['fdrop','Fruit drop seen','pq','kg',{}]]],
+ ['weed','🌿','Weeding & upkeep',[
+   ['hweed','Hand weeding','wq','acres',{c:'Daily wages'}],
+   ['mweed','Brush cutter / machine weeding','hq','acres',{c:'Fuel'}],
+   ['hoe','Hoeing / interculture','wqm','acres',{m:'power',c:'Farm labour'}],
+   ['earth','Earthing up','wq','rows',{c:'Farm labour'}],
+   ['clean','Farm cleaning / collecting waste','w','',{c:'Daily wages'}],
+   ['bund','Bund / path repair','w','',{c:'Farm labour'}],
+   ['fence','Fence repair / inspection','w','',{c:'Tools & equipment'}]]],
+ ['harvest','🧺','Harvest & selling',[
+   ['harv','Harvesting / picking','yw','kg',{c:'Daily wages'}],
+   ['grade','Grading / sorting','yw','kg',{c:'Daily wages'}],
+   ['washp','Washing / cleaning produce','y','kg',{}],
+   ['pack','Packing','qw','crates',{c:'Packing'}],
+   ['dispatch','Loading / sent to market','q','crates',{c:'Transport'}],
+   ['rate','Market rate checked','q','₹ per kg',{}],
+   ['store','Put in storage / cold storage','y','kg',{c:'Other'}],
+   ['waste','Wastage / rejected produce','y','kg',{}]]],
+ ['animal','🐄','Livestock & dairy',[
+   ['feedg','Feeding — green fodder','aiq','kg',{i:'feed',c:'Livestock'}],
+   ['feedd','Feeding — dry fodder / concentrate','aiq','kg',{i:'feed',c:'Livestock'}],
+   ['watera','Watering animals','a','',{}],
+   ['milk','Milking','aq','litres',{}],
+   ['shed','Shed cleaning','w','',{}],
+   ['dung','Dung collected','q','kg',{}],
+   ['vacc','Vaccination','ai','',{i:'vet',c:'Livestock'}],
+   ['deworm','Deworming','ai','',{i:'vet',c:'Livestock'}],
+   ['vet','Vet visit / treatment','aip','',{i:'vet',c:'Livestock'}],
+   ['heat','Heat seen / insemination (AI)','a','',{c:'Livestock'}],
+   ['calving','Calving','a','',{}],
+   ['graze','Grazing','ah','',{}]]],
+ ['compost','♻️','Compost & home-made inputs',[
+   ['vbed','Vermicompost bed filled','q','beds',{c:'Manure (FYM)'}],
+   ['vharv','Vermicompost harvested','q','kg',{}],
+   ['cturn','Compost pit turned','q','pits',{}],
+   ['jprep','Jeevamrut / Ghanjeevamrut prepared','iq','litres',{i:'bio'}],
+   ['vwash','Vermiwash collected','q','litres',{}],
+   ['biogas','Biogas / slurry','q','litres',{}]]],
+ ['machine','🔧','Machines, power & buildings',[
+   ['tractor','Tractor work','hq','acres',{c:'Fuel'}],
+   ['mrepair','Motor / pump repair','i','',{i:'machine',c:'Tools & equipment'}],
+   ['elec','Electrical work / starter','','',{c:'Electricity'}],
+   ['service','Servicing a machine','i','',{i:'machine',c:'Tools & equipment'}],
+   ['fuel','Fuel filled','iq','litres',{i:'fuel',c:'Fuel'}],
+   ['power','Power cut / supply hours','h','',{}],
+   ['bill','Electricity bill / MSEB work','','',{c:'Electricity'}],
+   ['solar','Solar panel cleaning','','',{}],
+   ['tankc','Water tank cleaning','w','',{c:'Farm labour'}],
+   ['build','Shed / store / building repair','w','',{c:'Other'}]]],
+ ['people','👷','Labour & people',[
+   ['attend','Labour attendance','wh','',{c:'Daily wages'}],
+   ['contract','Contract work given (theka)','q','acres',{c:'Farm labour'}],
+   ['salary','Salary paid','','',{c:'Salary'}],
+   ['buy','Bought inputs / tools','iq','',{i:'buy',c:'Other'}],
+   ['expert','Expert / KVK / agri officer visit','','',{}],
+   ['training','Training / demonstration','','',{}],
+   ['scheme','Govt scheme / subsidy / crop insurance work','','',{}],
+   ['visitor','Visitor / guest','','',{}]]],
+ ['weather','🌦️','Weather & observations',[
+   ['rain','Rainfall','r','',{}],
+   ['temp','Temperature','t','',{}],
+   ['urain','Unseasonal rain','rv','',{}],
+   ['hail','Hailstorm','v','',{}],
+   ['wind','Strong wind / storm','v','',{}],
+   ['cold','Cold wave / frost','vt','',{}],
+   ['heatw','Heatwave','vt','',{}],
+   ['flood','Waterlogging / flood','v','',{}],
+   ['dry','Dry spell / water shortage','v','',{}],
+   ['obs','General note / observation','','',{}]]]
+];
+const AGM={}, AIM={};
+AG.forEach(g=>{ AGM[g[0]]={k:g[0],ic:g[1],n:g[2]}; g[3].forEach(it=>{ AIM[it[0]]={k:it[0],n:it[1],f:it[2],u:it[3],x:it[4],g:g[0]}; }); });
+const actItem=a=>AIM[a&&a.k]||null;
+const actIc=a=>(AGM[a&&a.grp]||{ic:'📝'}).ic;
+const actName=a=>a?(a.name||(AIM[a.k]||{}).n||'Activity'):'';
+
+/* ---------- tree numbers: "O-001 to O-050, O-077, M12" ---------- */
+const tkey=c=>{ const s=String(c||'').toUpperCase().replace(/\s+/g,''); const m=s.match(/^([A-Z]*)[-/._]?0*(\d+)$/);
+  return m?(m[1]+'#'+(+m[2])):s; };
+function treeIdx(){ const m={}; (S.trees||[]).forEach(t=>{ m[tkey(t.code)]=t; }); return m; }
+function parseCodes(txt){
+  const idx=treeIdx(), out=[], seen={}, miss=[];
+  String(txt||'').toUpperCase().replace(/\bTO\b|–|—|\.\./g,'~').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).forEach(tok=>{
+    const m=tok.match(/^([A-Z]*)\s*[-/]?\s*(\d+)\s*[~-]\s*([A-Z]*)\s*[-/]?\s*(\d+)$/);
+    if(m && (!m[3]||m[3]===m[1])){
+      const p=m[1], a=+m[2], b=+m[4]; if(Math.abs(b-a)>5000){ miss.push(tok); return; }
+      let hit=0; for(let n=Math.min(a,b);n<=Math.max(a,b);n++){ const t=idx[p+'#'+n]; if(t){ hit++; if(!seen[t.id]){ seen[t.id]=1; out.push(t); } } }
+      if(!hit) miss.push(tok); return; }
+    const t=idx[tkey(tok.replace(/~/g,'-'))]; if(t){ if(!seen[t.id]){ seen[t.id]=1; out.push(t); } } else miss.push(tok);
+  });
+  return {trees:out,miss:miss};
+}
+/* back to the shortest way of writing a set of trees */
+function packCodes(trees){
+  const g={}, plain=[];
+  trees.forEach(t=>{ const m=String(t.code||'').toUpperCase().replace(/\s+/g,'').match(/^([A-Z]*)[-/._]?0*(\d+)$/);
+    if(m)(g[m[1]]=g[m[1]]||[]).push({n:+m[2],c:t.code}); else plain.push(t.code); });
+  const out=[];
+  Object.keys(g).sort().forEach(p=>{ const L=g[p].sort((a,b)=>a.n-b.n); let i=0;
+    while(i<L.length){ let j=i; while(j+1<L.length&&L[j+1].n===L[j].n+1) j++;
+      if(j-i>=2) out.push(L[i].c+' to '+L[j].c); else for(let k=i;k<=j;k++) out.push(L[k].c); i=j+1; } });
+  return out.concat(plain).join(', ');
+}
+const blocksAll=()=>[...new Set([].concat((S.trees||[]).map(t=>t.block),(S.acts||[]).map(a=>a.sc&&a.sc.b),(S.plans||[]).map(p=>p.sc&&p.sc.b))
+  .filter(Boolean).map(x=>String(x).trim()))].sort();
+const cropsAll=()=>[...new Set([].concat((S.trees||[]).map(t=>t.crop),(S.acts||[]).map(a=>a.sc&&a.sc.c)).filter(Boolean))].sort();
+/* which trees an entry or routine covers */
+function scopeTrees(sc){
+  sc=sc||{}; const T=S.trees||[];
+  if(sc.t==='farm') return T.filter(t=>t.status!=='Removed');
+  if(sc.t==='block') return T.filter(t=>t.block===sc.b&&t.status!=='Removed');
+  if(sc.t==='crop') return T.filter(t=>t.crop===sc.c&&t.status!=='Removed');
+  if(sc.t==='trees') return parseCodes(sc.codes).trees;
+  return [];
+}
+function scopeTxt(sc,short){
+  sc=sc||{}; const n=sc.n?(' · '+sc.n+' plant'+(sc.n===1?'':'s')):'';
+  if(sc.t==='farm') return 'Whole farm'+(short?'':n);
+  if(sc.t==='block') return (sc.b||'A block')+(short?'':n);
+  if(sc.t==='crop') return 'All '+(sc.c||'')+(short?'':n);
+  if(sc.t==='trees') return (sc.codes||'')+(short?'':n);
+  return '';
+}
+const inScope=(sc,t)=>{ sc=sc||{};
+  if(sc.t==='farm') return true; if(sc.t==='block') return sc.b===t.block; if(sc.t==='crop') return sc.c===t.crop;
+  if(sc.t==='trees') return parseCodes(sc.codes).trees.some(x=>x.id===t.id); return false; };
+
+/* ---------- dates, seasons ---------- */
+const season=d=>{ const m=+String(d||today()).slice(5,7);
+  return m>=6&&m<=9?'Kharif (monsoon)':(m>=10||m<=2)?'Rabi (winter)':'Zaid (summer)'; };
+const agoD=d=>{ if(!d) return ''; const n=Math.round((new Date(today()+'T00:00')-new Date(d+'T00:00'))/864e5);
+  return n===0?'today':n===1?'yesterday':n>1?n+' days ago':n===-1?'tomorrow':'in '+(-n)+' days'; };
+function treeAge(d){ if(!d) return ''; const a=new Date(d+'T00:00'), b=new Date(today()+'T00:00'); if(isNaN(a)||a>b) return '';
+  let m=(b.getFullYear()-a.getFullYear())*12+(b.getMonth()-a.getMonth()); if(b.getDate()<a.getDate()) m--;
+  return m<1?'under a month':m<12?m+' mo':Math.floor(m/12)+' yr'+(m%12?' '+(m%12)+' mo':''); }
+function addPer(d,n,per){ const x=new Date(d+'T00:00'); n=Math.max(1,+n||1);
+  if(per==='day') x.setDate(x.getDate()+n); else if(per==='week') x.setDate(x.getDate()+7*n);
+  else if(per==='month'){ const dd=x.getDate(); x.setDate(1); x.setMonth(x.getMonth()+n); x.setDate(Math.min(dd,new Date(x.getFullYear(),x.getMonth()+1,0).getDate())); }
+  else x.setFullYear(x.getFullYear()+n);
+  return ymd(x); }
+/* a seasonal routine only falls due in its own months */
+function fitMonths(d,months){ if(!months||!months.length) return d; let x=new Date(d+'T00:00');
+  for(let i=0;i<13;i++){ if(months.includes(x.getMonth()+1)) return ymd(x); x=new Date(x.getFullYear(),x.getMonth()+1,1); } return d; }
+const perTxt=p=>{ const n=+p.every||1, u={day:'day',week:'week',month:'month',year:'year'}[p.per]||'day';
+  return (n===1?'Every '+u:'Every '+n+' '+u+'s')+(p.months&&p.months.length&&p.months.length<12?' · in '+p.months.map(m=>MON3[m-1]).join(', '):''); };
+
+/* who is using this phone - remembered so quick buttons need no extra tap */
+const BYKEY=KEY+'_diaryBy';
+const lastBy=()=>{ try{ const v=localStorage.getItem(BYKEY)||''; return S.sellers.some(x=>x.id===v)?v:''; }catch(e){ return ''; } };
+const setBy=v=>{ try{ if(v) localStorage.setItem(BYKEY,v); }catch(e){} };
+
+/* ---------- the Diary page ---------- */
+let trMore={}, dyLim=150;
+let dyV='today', dyDay='', dyF={m:'',g:'',k:'',where:'',tree:'',by:'',q:''}, dyTab=false, trF={b:'',c:'',s:'',q:''}, trOpen={};
+function setDy(v){ dyV=v; render(); }
+function vDiary(){
+  if(!dyDay) dyDay=today();
+  const old=(S.connV&&S.connV<6&&S.sheetUrl)?`<div class="warn" style="margin-bottom:12px">The diary is saved on this phone, but your
+      Google Sheet still has the older connector, so the other phones cannot see it yet.
+      <button class="b gh s" style="margin-top:7px;background:#fff" onclick="mConnector()">How to update the Sheet code</button></div>`:'';
+  $('main').innerHTML=refreshBar()+old+`<div class="pt">Farm diary</div>
+    <div class="ps">Everything done on the farm, day by day · ${esc(season(today()))} season</div>
+    <div class="tabs">${[['today','Today'],['log','Diary'],['plan','Routines'],['trees','Trees & plants']]
+      .map(t=>`<button class="${dyV===t[0]?'on':''}" onclick="setDy('${t[0]}')">${t[1]}</button>`).join('')}</div>
+    ${dyV==='log'?dyLog():dyV==='plan'?dyPlan():dyV==='trees'?dyTrees():dyToday()}`;
+}
+
+/* ----- Today ----- */
+function quickItems(){
+  const c={}; (S.acts||[]).slice(-300).forEach(a=>{ const key=a.k&&a.k!=='x'?a.k:'x:'+a.grp+':'+a.name; c[key]=(c[key]||0)+1; });
+  const used=Object.keys(c).sort((a,b)=>c[b]-c[a]).filter(k=>AIM[k]).slice(0,8);
+  ['drip','attend','inspray','fertig','hweed','harv','scout','rain','prune','fym','feedg','obs'].forEach(k=>{ if(used.length<8&&!used.includes(k)) used.push(k); });
+  return used.slice(0,8);
+}
+function dayActs(d){ return (S.acts||[]).filter(a=>a.date===d).sort((a,b)=>DAYPART.indexOf(a.part)-DAYPART.indexOf(b.part)); }
+function dueToday(d){
+  const P=(S.plans||[]).filter(p=>p.on!==false&&p.due&&p.due<=d).sort((a,b)=>a.due<b.due?-1:1);
+  const F=(S.acts||[]).filter(a=>a.next&&a.next<=d&&!a.nextDone).sort((a,b)=>a.next<b.next?-1:1);
+  const L=(S.acts||[]).filter(a=>a.st==='Planned'&&a.date<=d).sort((a,b)=>a.date<b.date?-1:1);
+  return {P:P,F:F,L:L};
+}
+function daySum(L){
+  const s={wk:0,hrs:0,spray:0,rain:0,cost:0,harv:{}}, D=L.filter(a=>a.st!=='Planned'), att=D.filter(a=>a.k==='attend');
+  /* the same people do several jobs in a day, so jobs are not added up:
+     attendance is the head count when it was logged, else the biggest crew */
+  s.wk=att.length?att.reduce((x,a)=>x+(+a.wk||0),0):D.reduce((x,a)=>Math.max(x,+a.wk||0),0);
+  D.forEach(a=>{ if(a.grp==='water') s.hrs+=(+a.hrs||0);
+    if(/spray|paste|drench/.test(a.k||'')) s.spray++; s.rain+=(+a.rain||0); s.cost+=(+a.cost||0);
+    if(a.prod&&+a.qty){ const k=a.prod+' ('+(a.unit||'')+')'; s.harv[k]=(s.harv[k]||0)+(+a.qty); } });
+  return s;
+}
+function sumChips(s){
+  const c=[];
+  if(s.wk) c.push('👷 '+R(s.wk)+' worker'+(s.wk===1?'':'s'));
+  if(s.hrs) c.push('💧 '+R(s.hrs)+' h water');
+  if(s.spray) c.push('🛡️ '+s.spray+' spray'+(s.spray===1?'':'s'));
+  if(s.rain) c.push('🌧️ '+R(s.rain)+' mm rain');
+  Object.keys(s.harv).forEach(k=>c.push('🧺 '+R(s.harv[k])+' '+k.replace(/ \((.*)\)$/,' $1')));
+  if(s.cost) c.push('₹ '+money(s.cost).slice(1)+' spent');
+  return c.length?`<div class="dchips">${c.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'';
+}
+function dyToday(){
+  const d=dyDay, L=dayActs(d).filter(a=>a.st!=='Planned'), isT=d===today(), due=dueToday(d);
+  const todo=isT?due:{P:[],F:[],L:[]}, nTodo=todo.P.length+todo.F.length+todo.L.length, wk=addDays(today(),7);
+  const soon=isT?[].concat((S.plans||[]).filter(p=>p.on!==false&&p.due>d&&p.due<=wk).map(p=>({d:p.due,n:p.name,ic:(AGM[p.grp]||{ic:'🔁'}).ic,id:p.id,t:'p'})),
+    (S.acts||[]).filter(a=>a.st==='Planned'&&a.date>d&&a.date<=wk).map(a=>({d:a.date,n:actName(a),ic:actIc(a),id:a.id,t:'a'})),
+    (S.acts||[]).filter(a=>a.next&&!a.nextDone&&a.next>d&&a.next<=wk).map(a=>({d:a.next,n:'Follow up: '+actName(a),ic:'🔔',id:a.id,t:'f'})))
+    .sort((x,y)=>x.d<y.d?-1:1):[];
+  return `<div class="dnav"><button class="b gh s" onclick="dyDay=addDays(dyDay,-1);render()">‹</button>
+      <div class="m"><b>${isT?'Today':esc(niceDate(d))}</b><span>${esc(niceDate(d))} ${d.slice(0,4)}</span></div>
+      <label class="b gh s" style="position:relative;margin:0;display:grid;place-items:center" title="Pick a day">📅
+        <input type="date" value="${d}" max="${today()}" onchange="if(this.value){dyDay=this.value;render()}" aria-label="Pick a day"
+          style="position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0"></label>
+      <button class="b gh s" onclick="dyDay=addDays(dyDay,1);render()"${isT?' disabled style="opacity:.4"':''}>›</button></div>
+
+    <div class="eb" style="margin-top:14px">Log quickly</div>
+    <div class="qg">${quickItems().map(k=>{ const it=AIM[k]; return `<button onclick="mAct('',{k:'${k}',date:'${d}'})">
+        <i>${AGM[it.g].ic}</i><span>${esc(it.n.replace(/ \(.*\)$/,''))}</span></button>`; }).join('')}
+      <button onclick="mAct('',{date:'${d}'})"><i>＋</i><span>Anything else</span></button></div>
+
+    ${nTodo?`<div class="eb">To do${isT?'':' (as of this day)'}</div><div class="card pad0">
+      ${todo.P.map(p=>`<div class="row"><div class="av">${AGM[p.grp]?AGM[p.grp].ic:'🔁'}</div>
+        <div class="m"><b>${esc(p.name)}</b><span>${esc(scopeTxt(p.sc,true)||perTxt(p))} · <b style="color:${p.due<d?'var(--red)':'var(--orange-d)'}">${p.due<d?'due '+esc(agoD(p.due).replace(' ago',' late')):'due today'}</b></span></div>
+        <div class="e br" style="flex-wrap:nowrap;gap:5px"><button class="b g s" onclick="planDone('${p.id}')">✓ Done</button>
+          <button class="b gh s" onclick="planSkip('${p.id}')" title="Skip this time">Skip</button></div></div>`).join('')}
+      ${todo.L.map(a=>`<div class="row tap" onclick="mAct('${a.id}')"><div class="av">${actIc(a)}</div>
+        <div class="m"><b>${esc(actName(a))}</b><span>Planned for ${esc(niceDate(a.date))}${a.sc&&a.sc.t?' · '+esc(scopeTxt(a.sc,true)):''}</span></div>
+        <div class="e"><button class="b g s" onclick="event.stopPropagation();actDone('${a.id}')">✓ Done</button></div></div>`).join('')}
+      ${todo.F.map(a=>`<div class="row tap" onclick="mAct('',{follow:'${a.id}'})"><div class="av">🔔</div>
+        <div class="m"><b>Follow up: ${esc(actName(a))}</b><span>From ${esc(niceDate(a.date))}${a.note?' · '+esc(a.note.slice(0,60)):''}</span></div>
+        <div class="e"><button class="b gh s" onclick="event.stopPropagation();followDone('${a.id}')">Done</button></div></div>`).join('')}
+    </div>`:''}
+
+    ${soon.length?`<div class="eb">Coming up this week</div><div class="card pad0">${soon.slice(0,6).map(x=>`<div class="row tap" onclick="${x.t==='p'?`mPlan('${x.id}')`:x.t==='a'?`mAct('${x.id}')`:`mAct('',{follow:'${x.id}'})`}">
+        <div class="av">${x.ic}</div><div class="m"><b>${esc(x.n)}</b><span>${esc(niceDate(x.d))} · ${esc(agoD(x.d))}</span></div></div>`).join('')}</div>`:''}
+    <div class="eb">${isT?'Done today':'Done on this day'}</div>
+    ${L.length?`${sumChips(daySum(L))}<div class="card pad0">${L.map(actRow).join('')}</div>`
+      :`<div class="card"><div class="empty" style="padding:18px"><div class="em">📝</div><h3>Nothing logged ${isT?'yet today':'on this day'}</h3>
+        <p>Tap one of the buttons above, or the orange ＋.</p></div></div>`}
+    <button class="b gh w" style="margin-top:4px" onclick="setDy('log')">See the whole diary ›</button>`;
+}
+function actRow(a){
+  const bits=actBits(a);
+  return `<div class="row tap" onclick="mAct('${a.id}')"><div class="av">${actIc(a)}</div>
+    <div class="m"><b>${esc(actName(a))}</b><span>${esc([a.part,scopeTxt(a.sc,true),bits,nameOf(a.byId)].filter(Boolean).join(' · '))}</span>
+      ${a.note?`<span class="dnote">${esc(a.note)}</span>`:''}</div>
+    <div class="e">${a.cost?`<b class="n">${money(a.cost)}</b>`:''}${a.st==='Planned'?'<span class="pill new">planned</span>':''}${a.sev&&a.sev!=='Not seen'?`<span class="pill ${/High|Severe/.test(a.sev)?'late':'new'}">${esc(a.sev)}</span>`:''}</div></div>`;
+}
+function actBits(a){
+  const b=[];
+  if(a.hrs) b.push(R(a.hrs)+' h');
+  if(a.inp) b.push(a.inp+(a.dose?' @ '+a.dose:''));
+  if(a.prod) b.push(a.prod);
+  if(a.qty) b.push(R(a.qty)+' '+(a.unit||''));
+  if(a.meth) b.push(a.meth);
+  if(a.wk) b.push(R(a.wk)+' worker'+(+a.wk===1?'':'s'));
+  if(a.pest) b.push(a.pest);
+  if(a.ani) b.push(a.ani);
+  if(a.rain) b.push(R(a.rain)+' mm');
+  if(a.tmax||a.tmin) b.push((a.tmax?'max '+a.tmax+'°':'')+(a.tmin?' min '+a.tmin+'°':''));
+  return b.join(' · ').trim();
+}
+
+/* ----- the whole diary ----- */
+function actFiltered(){
+  const q=dyF.q.trim().toLowerCase(), tr=dyF.tree.trim()?parseCodes(dyF.tree).trees:null;
+  return (S.acts||[]).filter(a=>{
+    if(dyF.m&&String(a.date||'').slice(0,7)!==dyF.m) return false;
+    if(dyF.g&&a.grp!==dyF.g) return false;
+    if(dyF.k&&(a.k==='x'?'x:'+a.name:a.k)!==dyF.k) return false;
+    if(dyF.by&&a.byId!==dyF.by) return false;
+    if(dyF.where){ const [t,v]=dyF.where.split('|'); const s=a.sc||{};
+      if(t==='b'&&!(s.t==='block'&&s.b===v)&&!(s.t==='trees'&&scopeTrees(s).some(x=>x.block===v))) return false;
+      if(t==='c'&&!(s.t==='crop'&&s.c===v)&&!(s.t==='trees'&&scopeTrees(s).some(x=>x.crop===v))) return false;
+      if(t==='f'&&s.t!=='farm') return false; }
+    if(tr&&tr.length&&!tr.some(t=>inScope(a.sc,t))) return false;
+    if(q&&!(actName(a)+' '+(a.note||'')+' '+(a.inp||'')+' '+(a.pest||'')+' '+(a.prod||'')+' '+(a.ani||'')+' '+scopeTxt(a.sc)).toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(DAYPART.indexOf(b.part)-DAYPART.indexOf(a.part)));
+}
+function dyLog(){
+  const A=S.acts||[], L=actFiltered(), done=L.filter(a=>a.st!=='Planned');
+  const months=[...new Set(A.map(a=>String(a.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
+  const kinds={}; A.forEach(a=>{ if(!dyF.g||a.grp===dyF.g){ const k=a.k==='x'?'x:'+a.name:a.k; kinds[k]=actName(a); } });
+  const filt=!!(dyF.m||dyF.g||dyF.k||dyF.where||dyF.tree||dyF.by||dyF.q);
+  const groups={}; L.forEach(a=>{ (groups[a.date]=groups[a.date]||[]).push(a); });
+  const s=daySum(done), costs=R(done.reduce((x,a)=>x+(+a.cost||0),0));
+  const byG={}; done.forEach(a=>{ byG[a.grp]=(byG[a.grp]||0)+1; });
+  return `<div class="two" style="margin-bottom:12px"><button class="b o" onclick="mAct()">＋ Log work</button>
+      <button class="b gh" onclick="dyTab=!dyTab;render()">${dyTab?'☰ As a list':'▦ As a table'}</button></div>
+    <div class="card"><h3>Find work</h3>
+      <div class="two"><div><label>Month</label><select onchange="dyF.m=this.value;render()"><option value="">All months</option>
+          ${months.map(m=>`<option value="${m}"${dyF.m===m?' selected':''}>${monthName(m)}</option>`).join('')}</select></div>
+        <div><label>Kind of work</label><select onchange="dyF.g=this.value;dyF.k='';render()"><option value="">All kinds</option>
+          ${AG.map(g=>`<option value="${g[0]}"${dyF.g===g[0]?' selected':''}>${g[1]} ${esc(g[2])}</option>`).join('')}</select></div></div>
+      <div class="two"><div><label>Activity</label><select onchange="dyF.k=this.value;render()"><option value="">All activities</option>
+          ${Object.keys(kinds).sort((a,b)=>kinds[a]<kinds[b]?-1:1).map(k=>`<option value="${esc(k)}"${dyF.k===k?' selected':''}>${esc(kinds[k])}</option>`).join('')}</select></div>
+        <div><label>Where</label><select onchange="dyF.where=this.value;render()"><option value="">Anywhere</option>
+          <option value="f|"${dyF.where==='f|'?' selected':''}>Whole farm</option>
+          ${blocksAll().map(b=>`<option value="b|${esc(b)}"${dyF.where==='b|'+b?' selected':''}>${esc(b)}</option>`).join('')}
+          ${cropsAll().map(c=>`<option value="c|${esc(c)}"${dyF.where==='c|'+c?' selected':''}>All ${esc(c)}</option>`).join('')}</select></div></div>
+      <div class="two"><div><label>Tree number</label><input value="${esc(dyF.tree)}" placeholder="e.g. O-012" onchange="dyF.tree=this.value;render()"></div>
+        <div><label>Done by</label><select onchange="dyF.by=this.value;render()"><option value="">Anyone</option>
+          ${S.sellers.map(x=>`<option value="${x.id}"${dyF.by===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+      <label>Search</label><input value="${esc(dyF.q)}" placeholder="material, pest, note …" onchange="dyF.q=this.value;render()">
+      ${filt?`<button class="b gh w" style="margin-top:9px" onclick="dyF={m:'',g:'',k:'',where:'',tree:'',by:'',q:''};render()">Clear the filters</button>`:''}
+    </div>
+    ${L.length?`<div class="card"><h3>${filt?'What you are looking at':'All the work so far'}</h3>
+      <div class="cs">${done.length} done${L.length>done.length?' · '+(L.length-done.length)+' planned':''}${costs?' · '+money(costs)+' paid':''}</div>
+      ${sumChips(s)}
+      <table class="tb" style="margin-top:8px">${Object.keys(byG).sort((a,b)=>byG[b]-byG[a]).map(g=>{ const pc=Math.round(byG[g]/done.length*100);
+        return `<tr><td style="width:46%">${AGM[g]?AGM[g].ic+' '+esc(AGM[g].n):esc(g)}</td><td><div class="bar"><div style="width:${Math.max(3,pc)}%"></div></div></td>
+          <td class="r" style="white-space:nowrap">${byG[g]}</td></tr>`; }).join('')}</table>
+      <div class="br" style="margin-top:10px"><button class="b gh s" onclick="actExcel()">⬇ Excel</button><button class="b gh s" onclick="actCSV()">⬇ CSV</button></div></div>`:''}
+    ${!L.length?`<div class="empty"><div class="em">📒</div><h3>${filt?'Nothing matches':'The diary is empty'}</h3>
+        <p>${filt?'Try other filters.':'Log the first piece of work and it shows up here.'}</p></div>`
+      :dyTab?`<div class="ledwrap">${actTable(L.slice(0,dyLim*4))}</div>${L.length>dyLim*4?`<button class="b gh w" style="margin-top:8px" onclick="dyLim+=150;render()">Show older entries</button>`:''}`
+      :Object.keys(groups).filter((d,i,K)=>{ let n=0; for(let j=0;j<i;j++) n+=groups[K[j]].length; return n<dyLim; }).map(d=>`<div class="card pad0"><div class="row" style="background:var(--green-l)">
+          <div class="m"><b>${esc(niceDate(d))} ${String(d).slice(0,4)}</b><span>${groups[d].length} entr${groups[d].length===1?'y':'ies'}</span></div></div>
+          ${groups[d].map(actRow).join('')}</div>`).join('')+(L.length>dyLim?`<button class="b gh w" onclick="dyLim+=150;render()">Show older entries</button>`:'')}`;
+}
+function actCols(){ return ['Date','Activity','Where','Plants','Kind of work','Time','Status','Hours','Quantity','Unit','Material','Dose','Method',
+  'Workers','Pest / disease','Severity','Produce','Animals','Rain (mm)','Cost (Rs)','Follow up','Note','Done by']; }
+function actVals(a){ const s=a.sc||{};
+  return [a.date||'',actName(a),scopeTxt(s,true),s.n||'',(AGM[a.grp]||{}).n||'',a.part||'',a.st||'Done',a.hrs||'',a.qty||'',a.unit||'',
+    a.inp||'',a.dose||'',a.meth||'',a.wk||'',a.pest||'',a.sev||'',a.prod||'',a.ani||'',a.rain||'',a.cost||'',a.next||'',a.note||'',nameOf(a.byId)||'']; }
+function actTable(L){
+  return `<table class="led"><thead><tr>${actCols().map((c,i)=>`<th${[3,7,8,13,18,19].includes(i)?' class="r"':''}>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+    ${L.map(a=>`<tr class="tap" onclick="mAct('${a.id}')">${actVals(a).map((v,i)=>`<td class="${i===0?'d':[3,7,8,13,18,19].includes(i)?'r':i===1||i===21?'w':''}">${esc(i===0?ledDate(v):i===19&&v?money(v):v)}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>`;
+}
+function actCSV(){ const L=actFiltered(); dl('farm-diary-'+today()+'.csv','\ufeff'+[csvRow(actCols())].concat(L.map(a=>csvRow(actVals(a)))).join('\n')); }
+async function actExcel(){
+  let X; try{ X=await xlsxReady(); }catch(e){ toast('Excel needs internet the first time — saving a CSV instead'); actCSV(); return; }
+  const L=actFiltered().slice().reverse();
+  const aoa=[actCols()].concat(L.map(a=>{ const v=actVals(a); const p=String(v[0]).split('-').map(Number);
+    v[0]=p.length===3?Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(1899,11,30))/864e5):v[0]; return v; }));
+  const ws=X.utils.aoa_to_sheet(aoa);
+  for(let i=1;i<aoa.length;i++){ const c=ws[X.utils.encode_cell({r:i,c:0})]; if(c&&typeof c.v==='number') c.z='dd/mm/yyyy'; }
+  ws['!cols']=actCols().map((c,i)=>({wch:[12,34,22,7,22,12,9,7,9,9,22,10,18,8,20,9,14,14,9,10,11,40,14][i]||12}));
+  const T=(S.trees||[]).map(t=>[t.code,t.crop||'',t.variety||'',t.kind||'',t.block||'',t.row||'',t.pos||'',t.planted||'',t.source||'',t.status||'',t.note||'']);
+  const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,'Farm diary');
+  if(T.length) X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['Tree no','Crop','Variety','Kind','Block','Row','Position','Planted on','From','Status','Note']].concat(T)),'Trees');
+  dl('farm-diary-'+today()+'.xlsx',X.write(wb,{bookType:'xlsx',type:'array'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+
+/* ---------- log / edit a piece of work ---------- */
+let A_=null;
+function mAct(id,pre){
+  const a=id?(S.acts||[]).find(x=>x.id===id):null;
+  if(id&&!a){ toast('That entry was removed on another phone'); render(); return; }
+  pre=pre||{};
+  let src=a?JSON.parse(JSON.stringify(a)):{};
+  if(pre.follow){ const f=(S.acts||[]).find(x=>x.id===pre.follow);
+    if(f){ src={grp:f.grp,k:f.k,name:f.name,sc:f.sc,inp:f.inp,dose:f.dose,meth:f.meth,unit:f.unit}; A_follow=f.id; } }
+  else A_follow='';
+  if(pre.plan){ const p=(S.plans||[]).find(x=>x.id===pre.plan); if(p) src={grp:p.grp,k:p.k,name:p.name,sc:p.sc,inp:p.inp,dose:p.dose,unit:p.unit,plan:p.id}; }
+  if(pre.k&&AIM[pre.k]){ src.k=pre.k; src.grp=AIM[pre.k].g; }
+  if(pre.sc) src.sc=pre.sc;
+  const it=AIM[src.k];
+  A_=Object.assign({id:'',date:pre.date||dyDay||today(),part:'',st:'Done',grp:src.grp||'',k:src.k||'',name:'',sc:{t:''},hrs:'',qty:'',unit:it?it.u:'',
+    inp:'',dose:'',meth:it&&it.x.md||'',wk:'',wage:'',pest:'',sev:'',prod:'',rain:'',tmax:'',tmin:'',ani:'',cost:'',ecat:'',toSpend:true,
+    toStock:false,note:'',next:'',byId:''},src);
+  A_.sc=Object.assign({t:''},A_.sc||{});
+  /* where it happened: kept when it was given, otherwise a sensible guess
+     that follows the kind of work until the person picks one themselves */
+  A_.scSet=!!(a||pre.sc||pre.plan||pre.follow);
+  if(!A_.scSet) A_.sc=defScope(A_.grp);
+  if(a){ A_.toSpend=!!a.expId; }
+  drawAct();
+}
+let A_follow='';
+const NOPLANT=['weather','people','machine','animal','compost'];
+const defScope=g=>NOPLANT.indexOf(g)>=0?{t:''}:lastScope();
+function lastScope(){ const L=(S.acts||[]); for(let i=L.length-1;i>=0&&i>L.length-30;i--){ const s=L[i].sc; if(s&&s.t&&s.t!=='trees') return {t:s.t,b:s.b,c:s.c}; } return {t:(S.trees||[]).length?'farm':''}; }
+function keepAct(){
+  if(!A_) return; const g=id=>$(id)?$(id).value:undefined;
+  [['aDate','date'],['aPart','part'],['aName','name'],['aHrs','hrs'],['aQty','qty'],['aUnit','unit'],['aInp','inp'],['aDose','dose'],
+   ['aMeth','meth'],['aWk','wk'],['aWage','wage'],['aPest','pest'],['aSev','sev'],['aProd','prod'],['aRain','rain'],['aTmax','tmax'],['aTmin','tmin'],
+   ['aAni','ani'],['aCost','cost'],['aEcat','ecat'],['aNote','note'],['aNext','next'],['aBlock','sc.b'],['aCrop','sc.c'],['aCodes','sc.codes']]
+   .forEach(([el,k])=>{ const v=g(el); if(v===undefined) return; if(k.startsWith('sc.')) A_.sc[k.slice(3)]=v; else A_[k]=v; });
+  if($('aSpend')) A_.toSpend=$('aSpend').checked;
+  if($('aStock')) A_.toStock=$('aStock').checked;
+  if($('aBy')) A_.byId=val('aBy');
+}
+const dl_=(id,list)=>`<datalist id="${id}">${[...new Set(list.filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+const usedVals=k=>(S.acts||[]).map(a=>a[k]).filter(Boolean);
+function setActG(g){ keepAct(); A_.grp=g; A_.k=''; A_.name=''; A_.ecat=''; if(!A_.id&&!A_.scSet) A_.sc=defScope(g); drawAct(); }
+function setActK(k){ keepAct(); A_.k=k; A_.ecat=''; const it=AIM[k]; if(it){ A_.unit=it.u; A_.meth=it.x.md||''; A_.name=''; } else { A_.name=''; } drawAct(); }
+function setScope(t){ keepAct(); A_.sc.t=t; A_.scSet=true; drawAct(); }
+function drawAct(){
+  const it=AIM[A_.k], f=it?it.f:(A_.k==='x'?'hqiw':''), ed=!!A_.id, x=it?it.x:{}, gItems=A_.grp?(AG.find(g=>g[0]===A_.grp)||[])[3]||[]:[];
+  const customNames=[...new Set((S.acts||[]).filter(a=>a.k==='x'&&a.grp===A_.grp).map(a=>a.name))];
+  const recent=[]; (S.acts||[]).slice().reverse().forEach(a=>{ const key=a.k==='x'?'x|'+a.grp+'|'+a.name:a.k; if(recent.length<6&&!recent.some(r=>r.key===key)&&AGM[a.grp]) recent.push({key:key,a:a}); });
+  const sc=A_.sc, picked=sc.t==='trees'?parseCodes(sc.codes):{trees:[],miss:[]};
+  const nTrees=sc.t==='trees'?picked.trees.length:scopeTrees(sc).length;
+  const prods=S.products.map(p=>p.name), pM=S.products.find(p=>p.name===A_.prod);
+  const field=(lab,html)=>`<div><label>${lab}</label>${html}</div>`;
+  const has=c=>f.indexOf(c)>=0;
+  openSheet(head(ed?'Edit this entry':'Log work on the farm',ed?esc(niceDate(A_.date)):'Pick what was done, where, and the details')+`
+    ${!ed&&!A_.k&&recent.length?`<div class="cs" style="margin-top:8px">Done recently</div><div class="br" style="gap:6px">${recent.map(r=>
+      `<button class="b gh s" onclick="keepAct();A_.grp='${r.a.grp}';A_.k='${r.a.k}';A_.ecat='';if(!A_.scSet)A_.sc=defScope(A_.grp);A_.name=${esc(JSON.stringify(r.a.k==='x'?r.a.name:''))};A_.unit=${esc(JSON.stringify(r.a.unit||''))};drawAct()">${actIc(r.a)} ${esc(actName(r.a).replace(/ \(.*\)$/,''))}</button>`).join('')}</div>`:''}
+    <div>
+      ${field('Kind of work <span class="req">*</span>',`<select id="aGrp" onchange="setActG(this.value)"><option value="">— choose —</option>
+        ${AG.map(g=>`<option value="${g[0]}"${A_.grp===g[0]?' selected':''}>${g[1]} ${esc(g[2])}</option>`).join('')}</select>`)}
+      ${field('Activity <span class="req">*</span>',`<select id="aK" onchange="setActK(this.value)"${A_.grp?'':' disabled'}><option value="">— choose —</option>
+        ${gItems.map(i=>`<option value="${i[0]}"${A_.k===i[0]?' selected':''}>${esc(i[1])}</option>`).join('')}
+        <option value="x"${A_.k==='x'?' selected':''}>＋ Something else …</option></select>`)}</div>
+    ${A_.k==='x'?`<label>What was done <span class="req">*</span></label><input id="aName" list="dlName" value="${esc(A_.name)}" placeholder="Type it in your own words">${dl_('dlName',customNames)}`:''}
+
+    <div class="two">
+      ${field('Date',`<input type="date" id="aDate" value="${esc(A_.date)}">`)}
+      ${field('Time of day',`<select id="aPart"><option value="">—</option>${DAYPART.map(p=>`<option${A_.part===p?' selected':''}>${p}</option>`).join('')}</select>`)}</div>
+    <div class="seg" style="margin-top:10px">${['Done','Planned'].map(s=>`<button class="${A_.st===s?'on':''}" onclick="keepAct();A_.st='${s}';drawAct()">${s==='Done'?'✓ Done':'🗓 Planned'}</button>`).join('')}</div>
+
+    <label>Where on the farm</label>
+    <div class="seg wrap">${[['farm','Whole farm'],['block','A block / plot'],['crop','One crop'],['trees','Particular trees'],['','Not on plants']]
+      .map(o=>`<button class="${(sc.t||'')===o[0]?'on':''}" onclick="setScope('${o[0]}')">${o[1]}</button>`).join('')}</div>
+    ${sc.t==='block'?`<input id="aBlock" list="dlBlk" value="${esc(sc.b||'')}" placeholder="e.g. Block A, North plot" style="margin-top:8px" onchange="keepAct();drawAct()">${dl_('dlBlk',blocksAll())}`:''}
+    ${sc.t==='crop'?`<input id="aCrop" list="dlCrop" value="${esc(sc.c||'')}" placeholder="e.g. Orange (Santra)" style="margin-top:8px" onchange="keepAct();drawAct()">${dl_('dlCrop',cropsAll().concat(CROPS))}`:''}
+    ${sc.t==='trees'?`<input id="aCodes" value="${esc(sc.codes||'')}" placeholder="e.g. O-001 to O-050, O-077" style="margin-top:8px" onchange="keepAct();drawAct()">
+      ${(S.trees||[]).length?`<button class="b gh s" style="margin-top:6px" onclick="keepAct();A_.pick=!A_.pick;drawAct()">${A_.pick?'Close the list':'Pick from the list'}</button>
+        ${A_.pick?treePicker(picked.trees):''}`:`<div class="hint">No trees are numbered yet — add them in Diary → Trees &amp; plants. You can still type numbers.</div>`}
+      ${picked.miss.length?`<div class="stk bad">Not in the tree list: ${esc(picked.miss.join(', '))}</div>`:''}`:''}
+    ${sc.t&&sc.t!==''&&(S.trees||[]).length?`<div class="hint">${nTrees} numbered plant${nTrees===1?'':'s'} covered.</div>`:''}
+
+    ${f?`<div class="dfields">
+      ${has('y')?`<div class="two">${field('Produce',`<input id="aProd" list="dlProd" value="${esc(A_.prod)}" placeholder="e.g. Organic Orange" onchange="keepAct();drawAct()">${dl_('dlProd',prods.concat(cropsAll()))}`)}
+        ${field('How much',`<div class="two" style="gap:6px"><input id="aQty" type="number" inputmode="decimal" value="${esc(A_.qty)}"><input id="aUnit" list="dlUnit" value="${esc(A_.unit||'kg')}"></div>`)}</div>
+        ${pM&&!ed?`<label class="chk"><input type="checkbox" id="aStock"${A_.toStock?' checked':''}${isAdmin()?'':' disabled'}> Add to the stock of ${esc(pM.name)} (in ${esc(pM.unit)})</label>
+          ${isAdmin()?'':'<div class="hint">Only the owner can add stock — it can be added later in Stock.</div>'}`:''}`:''}
+      ${has('h')?field('How long (hours)',`<input id="aHrs" type="number" inputmode="decimal" step="0.25" value="${esc(A_.hrs)}" placeholder="e.g. 2">`):''}
+      ${has('i')?`<div class="two">${field('Material used',`<input id="aInp" list="dlInp" value="${esc(A_.inp)}" placeholder="pick or type">${dl_('dlInp',(INPUTS[x.i]||[]).concat(usedVals('inp')))}`)}
+        ${field('Dose / strength',`<input id="aDose" list="dlDose" value="${esc(A_.dose)}" placeholder="e.g. 2 ml per litre">${dl_('dlDose',['1 ml per litre','2 ml per litre','3 ml per litre','5 ml per litre','1 g per litre','2 g per litre','2.5 g per litre','5 g per litre','1%','2%','200 litres per acre'].concat(usedVals('dose')))}`)}</div>`:''}
+      ${has('q')&&!has('y')?field('Quantity',`<div class="two" style="gap:6px"><input id="aQty" type="number" inputmode="decimal" value="${esc(A_.qty)}" placeholder="0"><input id="aUnit" list="dlUnit" value="${esc(A_.unit)}" placeholder="unit"></div>`):''}
+      ${has('m')||A_.k==='x'?field('Method',`<input id="aMeth" list="dlMeth" value="${esc(A_.meth)}" placeholder="pick or type">${dl_('dlMeth',(METHODS[x.m]||[]).concat(METHODS.apply,METHODS.irr).concat(usedVals('meth')))}`):''}
+      ${has('p')?`<div class="two">${field('Pest / disease seen',`<input id="aPest" list="dlPest" value="${esc(A_.pest)}" placeholder="pick or type">${dl_('dlPest',PESTS.concat(usedVals('pest')))}`)}
+        ${field('How bad',`<select id="aSev"><option value="">—</option>${SEV.map(s=>`<option${A_.sev===s?' selected':''}>${s}</option>`).join('')}</select>`)}</div>`:''}
+      ${has('v')&&!has('p')?field('Damage',`<select id="aSev"><option value="">—</option>${['None','Light','Moderate','Heavy','Total loss'].map(s=>`<option${A_.sev===s?' selected':''}>${s}</option>`).join('')}</select>`):''}
+      ${has('a')?field('Animal(s)',`<input id="aAni" list="dlAni" value="${esc(A_.ani)}" placeholder="e.g. all cows, Gauri, tag 12">${dl_('dlAni',['All animals','All cows','All calves'].concat(usedVals('ani')))}`):''}
+      ${has('r')?field('Rain (mm)',`<input id="aRain" type="number" inputmode="decimal" value="${esc(A_.rain)}" placeholder="from the rain gauge">`):''}
+      ${has('t')?`<div class="two">${field('Max °C',`<input id="aTmax" type="number" inputmode="decimal" value="${esc(A_.tmax)}">`)}${field('Min °C',`<input id="aTmin" type="number" inputmode="decimal" value="${esc(A_.tmin)}">`)}</div>`:''}
+      ${has('w')?`<div class="two">${field('Workers',`<input id="aWk" type="number" inputmode="numeric" value="${esc(A_.wk)}" placeholder="how many" oninput="actWage()">`)}
+        ${field('Wage each ₹ (optional)',`<input id="aWage" type="number" inputmode="numeric" value="${esc(A_.wage)}" placeholder="e.g. 400" oninput="actWage()">`)}</div>`:''}
+    </div>`:''}
+    ${dl_('dlUnit',UNITS_ALL)}
+
+    <label>Money paid for this ₹ (optional)</label>
+    <div class="two"><input id="aCost" type="number" inputmode="decimal" value="${esc(A_.cost)}" placeholder="0">
+      <select id="aEcat">${EXPCATS.map(c=>`<option${(A_.ecat||x.c||'Other')===c?' selected':''}>${c}</option>`).join('')}</select></div>
+    <label class="chk"><input type="checkbox" id="aSpend"${A_.toSpend?' checked':''}> Also put it in Spends</label>
+
+    <label>Notes</label><textarea id="aNote" style="min-height:70px" placeholder="anything worth remembering">${esc(A_.note)}</textarea>
+    <label>Follow up on (optional)</label><input type="date" id="aNext" value="${esc(A_.next)}">
+    <div class="hint">On that day it shows under To do — e.g. check the spray worked, repeat after 15 days.</div>
+    ${byPicker('aBy','Done / entered by',A_.byId||lastBy()||undefined)}
+    <button class="b o w" style="margin-top:14px" onclick="saveAct(false)">${ed?'Save changes':'Save'}</button>
+    ${ed?`<button class="b gh w" style="margin-top:9px;color:var(--red)" onclick="delAct('${A_.id}')">Remove this entry</button>`
+      :`<button class="b gh w" style="margin-top:9px" onclick="saveAct(true)">Save and log another</button>`}`);
+}
+function actWage(){ const w=nval('aWk'), g=nval('aWage'); if(w>0&&g>0&&$('aCost')) $('aCost').value=R(w*g); }
+function treePicker(sel){
+  const on={}; sel.forEach(t=>on[t.id]=1);
+  const by={}; (S.trees||[]).filter(t=>t.status!=='Removed').forEach(t=>{ const k=t.block||'No block'; (by[k]=by[k]||[]).push(t); });
+  return `<div class="tpick">${Object.keys(by).sort().map(b=>`<div class="cs" style="margin:8px 0 4px"><b>${esc(b)}</b> ·
+      <a href="#" onclick="event.preventDefault();pickBlock(${esc(JSON.stringify(b))})">all ${by[b].length}</a></div>
+    <div class="chips">${by[b].sort(codeSort).map(t=>`<button class="${on[t.id]?'on':''}" onclick="pickTree('${t.id}')">${esc(t.code)}</button>`).join('')}</div>`).join('')}</div>`;
+}
+const codeSort=(a,b)=>{ const x=tkey(a.code), y=tkey(b.code); const [p1,n1]=x.split('#'), [p2,n2]=y.split('#'); return p1<p2?-1:p1>p2?1:(+n1||0)-(+n2||0); };
+function pickTree(id){ keepAct(); const cur=parseCodes(A_.sc.codes).trees, t=(S.trees||[]).find(x=>x.id===id); if(!t) return;
+  const L=cur.some(x=>x.id===id)?cur.filter(x=>x.id!==id):cur.concat([t]); A_.sc.codes=packCodes(L); drawAct(); }
+function pickBlock(b){ keepAct(); const cur=parseCodes(A_.sc.codes).trees, add=(S.trees||[]).filter(t=>(t.block||'No block')===b&&t.status!=='Removed');
+  const ids={}; cur.forEach(t=>ids[t.id]=1); const all=add.every(t=>ids[t.id]);
+  A_.sc.codes=packCodes(all?cur.filter(t=>!add.some(a=>a.id===t.id)):cur.concat(add.filter(t=>!ids[t.id]))); drawAct(); }
+function saveAct(again){
+  keepAct();
+  const it=AIM[A_.k];
+  if(!A_.grp||!A_.k){ toast('Pick the kind of work and the activity'); return; }
+  if(A_.k==='x'&&!String(A_.name||'').trim()){ toast('Type what was done'); return; }
+  if(!A_.date){ toast('Pick the date'); return; }
+  if(A_.st==='Done'&&A_.date>today()){ toast('A date in the future can only be Planned'); return; }
+  if(!S.sellers.length){ toast('Add a person in Admin → Order takers first'); return; }
+  if(!A_.byId){ toast('Pick who did it'); return; }
+  if(A_.sc.t==='block'&&!String(A_.sc.b||'').trim()){ toast('Type the block or plot'); return; }
+  if(A_.sc.t==='crop'&&!String(A_.sc.c||'').trim()){ toast('Type the crop'); return; }
+  if(A_.sc.t==='trees'&&!String(A_.sc.codes||'').trim()){ toast('Type the tree numbers'); return; }
+  setBy(A_.byId);
+  const sc={t:A_.sc.t||''}; if(sc.t==='block') sc.b=String(A_.sc.b).trim(); if(sc.t==='crop') sc.c=String(A_.sc.c).trim();
+  if(sc.t==='trees') sc.codes=String(A_.sc.codes).trim();
+  if(sc.t) sc.n=scopeTrees(sc).length;
+  const num=v=>v===''||v==null?'':R(+v);
+  const rec={date:A_.date,part:A_.part||'',st:A_.st,grp:A_.grp,k:A_.k,name:A_.k==='x'?String(A_.name).trim():(it?it.n:''),sc:sc,
+    hrs:num(A_.hrs),qty:num(A_.qty),unit:String(A_.unit||'').trim(),inp:String(A_.inp||'').trim(),dose:String(A_.dose||'').trim(),meth:String(A_.meth||'').trim(),
+    wk:num(A_.wk),wage:num(A_.wage),pest:String(A_.pest||'').trim(),sev:A_.sev||'',prod:String(A_.prod||'').trim(),rain:num(A_.rain),
+    tmax:num(A_.tmax),tmin:num(A_.tmin),ani:String(A_.ani||'').trim(),cost:num(A_.cost),ecat:A_.ecat||'',note:String(A_.note||'').trim(),
+    next:A_.next||'',byId:A_.byId,plan:A_.plan||''};
+  Object.keys(rec).forEach(k=>{ if(rec[k]===''&&!['st','grp','k','date'].includes(k)) delete rec[k]; });
+  if(!once('act|'+rec.k+'|'+rec.date+'|'+(rec.name||'')+'|'+JSON.stringify(sc)+'|'+(rec.qty||''))) { return; }
+  let a=A_.id?(S.acts||[]).find(x=>x.id===A_.id):null;
+  if(A_.id&&!a){ toast('That entry was removed on another phone'); shut(); render(); return; }
+  if(a){ const keep={id:a.id,expId:a.expId,nextDone:a.nextDone}; Object.keys(a).forEach(k=>delete a[k]); Object.assign(a,keep,rec); }
+  else { a=Object.assign({id:uid()},rec); S.acts.push(a); }
+  /* money paid → a spend, kept in step with this entry */
+  const ex=a.expId?S.expenses.find(e=>e.id===a.expId):null;
+  if(A_.toSpend&&+a.cost>0&&a.st==='Done'){
+    const body={date:a.date,amount:R(a.cost),cat:a.ecat||(it&&it.x.c)||'Other',note:actName(a)+(sc.t?' — '+scopeTxt(sc,true):''),byId:a.byId,act:a.id};
+    if(ex) Object.assign(ex,body); else { const e=Object.assign({id:uid(),payee:'',mode:'Cash'},body); S.expenses.push(e); a.expId=e.id; }
+  } else if(ex){ killRec(ex.id); S.expenses=S.expenses.filter(e=>e.id!==ex.id); delete a.expId; }
+  /* harvest → stock */
+  if(A_.toStock&&!A_.id&&isAdmin()&&a.st==='Done'){ const p=S.products.find(x=>x.name===a.prod);
+    if(p&&+a.qty>0){ if(String(a.unit||'').toLowerCase()===String(p.unit).toLowerCase()){
+        p.stock=R((p.stock||0)+(+a.qty));
+        S.stockLogs.push({id:uid(),date:a.date,pid:p.id,name:p.name,unit:p.unit,qty:R(+a.qty),kind:'Added',why:'Own harvest',note:'From the farm diary',byId:a.byId}); }
+      else toast('Stock not changed: the harvest is in '+a.unit+' but '+p.name+' is counted in '+p.unit); } }
+  /* a routine that was done */
+  if(a.plan&&a.st==='Done'){ const p=(S.plans||[]).find(x=>x.id===a.plan); if(p&&(!p.last||a.date>=p.last)){ p.last=a.date; p.due=fitMonths(addPer(a.date,p.every,p.per),p.months); } }
+  if(A_follow){ const f=(S.acts||[]).find(x=>x.id===A_follow); if(f) f.nextDone=a.date; A_follow=''; }
+  /* a tree replanted in its own place */
+  if(a.k==='gapfill'&&sc.t==='trees'&&a.st==='Done'&&!A_.id) parseCodes(sc.codes).trees.forEach(t=>{ if(/Dead|Removed|Replaced/.test(t.status||'')){ t.status='Healthy'; t.planted=a.date; } });
+  const wasNew=!A_.id, keepCtx={date:a.date,grp:a.grp,sc:a.sc,byId:a.byId};
+  save(); toast(wasNew?'Saved ✅':'Updated ✅');
+  if(again){ A_=null; mAct('',{date:keepCtx.date,sc:keepCtx.sc}); A_.grp=keepCtx.grp; drawAct(); }
+  else { shut(); render(); }
+}
+function delAct(id){
+  const a=(S.acts||[]).find(x=>x.id===id); if(!a) return;
+  if(!confirm('Remove this entry? '+actName(a)+' on '+niceDate(a.date)+(a.expId?'\n\nThe spend made from it is removed too.':''))) return;
+  if(a.expId){ killRec(a.expId); S.expenses=S.expenses.filter(e=>e.id!==a.expId); }
+  killRec(id); S.acts=S.acts.filter(x=>x.id!==id); save(); shut(); toast('Removed'); render();
+}
+function actDone(id){ const a=(S.acts||[]).find(x=>x.id===id); if(!a) return; mAct(id); A_.st='Done'; A_.date=today(); drawAct(); }
+function followDone(id){ const a=(S.acts||[]).find(x=>x.id===id); if(!a) return; a.nextDone=today(); save(); toast('Follow-up ticked off'); render(); }
+
+/* ---------- routines: daily, weekly, monthly, yearly, seasonal ---------- */
+const PLAN_SUGG=[
+  ['water','drip','Every 2 days','day',2,[]],
+  ['water','filter','Every week','week',1,[]],
+  ['water','flush','Every 2 weeks','week',2,[]],
+  ['water','acid','Every 3 months','month',3,[]],
+  ['water','bioirr','Every 15 days','day',15,[]],
+  ['people','attend','Every day','day',1,[]],
+  ['protect','scout','Every week','week',1,[]],
+  ['protect','traps','Every 2 weeks','week',2,[]],
+  ['weed','hweed','Every month','month',1,[]],
+  ['weed','fence','Every month','month',1,[]],
+  ['feed','fym','Once a year, in June','year',1,[6]],
+  ['feed','basal','In January, June and September','month',1,[1,6,9]],
+  ['feed','micro','In February and July','month',1,[2,7]],
+  ['protect','paste','Once a year before the monsoon (May–June)','year',1,[5,6]],
+  ['land','soiltest','Once a year, in May','year',1,[5]],
+  ['land','mulch','Once a year before summer (March)','year',1,[3]],
+  ['plant','gapfill','Once a year in the monsoon (July)','year',1,[7]],
+  ['care','deadw','Once a year after harvest (December)','year',1,[12]],
+  ['care','stress','Ambia bahar: stop water in November–December (check with your agronomist)','year',1,[11,12]],
+  ['weather','rain','Every day in the monsoon (June–September)','day',1,[6,7,8,9]],
+  ['machine','service','Every 6 months','month',6,[]],
+  ['machine','bill','Every month','month',1,[]],
+  ['machine','tankc','Every 3 months','month',3,[]],
+  ['compost','vharv','Every 2 months','month',2,[]],
+  ['animal','feedg','Every day','day',1,[]],
+  ['animal','shed','Every day','day',1,[]],
+  ['animal','deworm','Every 3 months','month',3,[]],
+  ['animal','vacc','Every 6 months','month',6,[]]];
+function dyPlan(){
+  const P=(S.plans||[]).slice().sort((a,b)=>(a.on===false)-(b.on===false)||(a.due<b.due?-1:1)), t=today();
+  const late=P.filter(p=>p.on!==false&&p.due<t), now=P.filter(p=>p.on!==false&&p.due===t), soon=P.filter(p=>p.on!==false&&p.due>t), off=P.filter(p=>p.on===false);
+  const row=p=>`<div class="row tap" onclick="mPlan('${p.id}')"><div class="av">${AGM[p.grp]?AGM[p.grp].ic:'🔁'}</div>
+    <div class="m"><b>${esc(p.name)}</b><span>${esc(perTxt(p))}${p.sc&&p.sc.t?' · '+esc(scopeTxt(p.sc,true)):''}</span>
+      <span style="display:block">${p.on===false?'Paused':p.due<t?`<b style="color:var(--red)">Due ${esc(niceDate(p.due))} — ${esc(agoD(p.due).replace(' ago',' late'))}</b>`
+        :p.due===t?'<b style="color:var(--orange-d)">Due today</b>':'Next: '+esc(niceDate(p.due))+' ('+esc(agoD(p.due))+')'}${p.last?' · last done '+esc(agoD(p.last)):''}</span></div>
+    ${p.on!==false&&p.due<=t?`<div class="e"><button class="b g s" onclick="event.stopPropagation();planDone('${p.id}')">✓ Done</button></div>`:''}</div>`;
+  return `<div class="two" style="margin-bottom:12px"><button class="b o" onclick="mPlan()">＋ New routine</button>
+      <button class="b gh" onclick="mPlanSugg()">💡 Suggestions</button></div>
+    ${P.length?`${late.length+now.length?`<div class="eb">Due now</div><div class="card pad0">${late.concat(now).map(row).join('')}</div>`:''}
+      ${soon.length?`<div class="eb">Coming up</div><div class="card pad0">${soon.map(row).join('')}</div>`:''}
+      ${off.length?`<div class="eb">Paused</div><div class="card pad0">${off.map(row).join('')}</div>`:''}`
+    :`<div class="card"><div class="empty"><div class="em">🔁</div><h3>No routines yet</h3>
+        <p>Routines are the jobs that come round again — watering every 2 days, filter cleaning every week, trunk paste before every monsoon.</p>
+        <button class="b o" onclick="mPlanSugg()">See suggestions</button></div></div>`}
+    <div class="hint" style="margin-top:10px">✓ Done logs it in the diary and sets the next date. Skip moves it on without logging.
+      A routine with months only falls due in those months — that is how seasonal work is kept.</div>`;
+}
+let P_=null;
+function mPlan(id,pre){
+  const p=id?(S.plans||[]).find(x=>x.id===id):null;
+  P_=p?JSON.parse(JSON.stringify(p)):Object.assign({id:'',grp:'',k:'',name:'',sc:lastScope(),every:1,per:'day',months:[],due:today(),on:true,note:'',inp:'',dose:''},pre||{});
+  P_.sc=Object.assign({t:''},P_.sc||{});
+  drawPlan();
+}
+function keepPlan(){ if(!P_) return; const g=id=>$(id)?$(id).value:undefined;
+  [['pName','name'],['pEvery','every'],['pPer','per'],['pDue','due'],['pNote','note'],['pInp','inp'],['pDose','dose']].forEach(([e,k])=>{ const v=g(e); if(v!==undefined) P_[k]=v; });
+  [['pBlock','b'],['pCrop','c'],['pCodes','codes']].forEach(([e,k])=>{ const v=g(e); if(v!==undefined) P_.sc[k]=v; });
+  if($('pOn')) P_.on=$('pOn').checked; }
+function drawPlan(){
+  const ed=!!P_.id, gItems=P_.grp?(AG.find(g=>g[0]===P_.grp)||[])[3]||[]:[], it=AIM[P_.k], sc=P_.sc;
+  openSheet(head(ed?'Edit routine':'New routine','Work that comes round again')+`
+    <div class="two">
+      <div><label>Kind of work</label><select onchange="keepPlan();P_.grp=this.value;P_.k='';drawPlan()"><option value="">— choose —</option>
+        ${AG.map(g=>`<option value="${g[0]}"${P_.grp===g[0]?' selected':''}>${g[1]} ${esc(g[2])}</option>`).join('')}</select></div>
+      <div><label>Activity</label><select onchange="keepPlan();P_.k=this.value;P_.name=AIM[this.value]?AIM[this.value].n:'';drawPlan()"${P_.grp?'':' disabled'}><option value="">— choose —</option>
+        ${gItems.map(i=>`<option value="${i[0]}"${P_.k===i[0]?' selected':''}>${esc(i[1])}</option>`).join('')}
+        <option value="x"${P_.k==='x'?' selected':''}>＋ Something else …</option></select></div></div>
+    ${P_.k==='x'?`<label>Name</label><input id="pName" value="${esc(P_.name)}" placeholder="e.g. Check the rain gauge">`:''}
+    ${it&&/i/.test(it.f)?`<div class="two"><div><label>Material (optional)</label><input id="pInp" list="dlPInp" value="${esc(P_.inp||'')}">${dl_('dlPInp',INPUTS[it.x.i]||[])}</div>
+      <div><label>Dose (optional)</label><input id="pDose" value="${esc(P_.dose||'')}"></div></div>`:''}
+    <label>How often</label>
+    <div class="two"><div><input id="pEvery" type="number" inputmode="numeric" min="1" value="${esc(P_.every)}"></div>
+      <div><select id="pPer">${[['day','days'],['week','weeks'],['month','months'],['year','years']].map(o=>`<option value="${o[0]}"${P_.per===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div></div>
+    <label>Only in these months (leave all off for the whole year)</label>
+    <div class="chips months">${MON3.map((m,i)=>`<button class="${(P_.months||[]).includes(i+1)?'on':''}" onclick="keepPlan();planMonth(${i+1})">${m}</button>`).join('')}</div>
+    <label>Where</label>
+    <div class="seg wrap">${[['farm','Whole farm'],['block','A block / plot'],['crop','One crop'],['trees','Particular trees'],['','Not on plants']]
+      .map(o=>`<button class="${(sc.t||'')===o[0]?'on':''}" onclick="keepPlan();P_.sc.t='${o[0]}';drawPlan()">${o[1]}</button>`).join('')}</div>
+    ${sc.t==='block'?`<input id="pBlock" list="dlBlk2" value="${esc(sc.b||'')}" placeholder="e.g. Block A" style="margin-top:8px">${dl_('dlBlk2',blocksAll())}`:''}
+    ${sc.t==='crop'?`<input id="pCrop" list="dlCrop2" value="${esc(sc.c||'')}" placeholder="e.g. Orange (Santra)" style="margin-top:8px">${dl_('dlCrop2',cropsAll().concat(CROPS))}`:''}
+    ${sc.t==='trees'?`<input id="pCodes" value="${esc(sc.codes||'')}" placeholder="e.g. O-001 to O-050" style="margin-top:8px">`:''}
+    <label>${ed?'Next due on':'First due on'}</label><input type="date" id="pDue" value="${esc(P_.due)}">
+    <label>Note (optional)</label><input id="pNote" value="${esc(P_.note)}" placeholder="e.g. 2 hours per block">
+    ${ed?`<label class="chk"><input type="checkbox" id="pOn"${P_.on!==false?' checked':''}> Active (untick to pause)</label>`:''}
+    <button class="b o w" style="margin-top:14px" onclick="savePlan()">${ed?'Save changes':'Add routine'}</button>
+    ${ed?`<button class="b gh w" style="margin-top:9px" onclick="shut();planDone('${P_.id}')">✓ Mark done now</button>
+      <button class="b gh w" style="margin-top:9px;color:var(--red)" onclick="delPlan('${P_.id}')">Remove this routine</button>`:''}`);
+}
+function planMonth(m){ const L=P_.months||[]; P_.months=L.includes(m)?L.filter(x=>x!==m):L.concat([m]).sort((a,b)=>a-b); drawPlan(); }
+function savePlan(){
+  keepPlan();
+  if(!P_.grp||!P_.k){ toast('Pick the activity'); return; }
+  if(P_.k==='x'&&!String(P_.name||'').trim()){ toast('Type a name'); return; }
+  if(!(+P_.every>=1)){ toast('How often must be 1 or more'); return; }
+  const sc={t:P_.sc.t||''}; if(sc.t==='block'){ sc.b=String(P_.sc.b||'').trim(); if(!sc.b){ toast('Type the block'); return; } }
+  if(sc.t==='crop'){ sc.c=String(P_.sc.c||'').trim(); if(!sc.c){ toast('Type the crop'); return; } }
+  if(sc.t==='trees'){ sc.codes=String(P_.sc.codes||'').trim(); if(!sc.codes){ toast('Type the tree numbers'); return; } }
+  const rec={grp:P_.grp,k:P_.k,name:P_.k==='x'?String(P_.name).trim():AIM[P_.k].n,sc:sc,every:Math.round(+P_.every),per:P_.per,
+    months:(P_.months||[]).slice(),due:fitMonths(P_.due||today(),P_.months),on:P_.on!==false,note:String(P_.note||'').trim()};
+  if(P_.inp) rec.inp=String(P_.inp).trim(); if(P_.dose) rec.dose=String(P_.dose).trim();
+  if(P_.id){ const p=(S.plans||[]).find(x=>x.id===P_.id); if(!p){ toast('That routine was removed on another phone'); shut(); render(); return; } Object.assign(p,rec); }
+  else S.plans.push(Object.assign({id:uid()},rec));
+  save(); shut(); toast('Routine saved ✅'); dyV='plan'; render();
+}
+function delPlan(id){ if(!confirm('Remove this routine? What was already logged stays in the diary.')) return;
+  killRec(id); S.plans=S.plans.filter(x=>x.id!==id); save(); shut(); toast('Removed'); render(); }
+function planSkip(id){ const p=(S.plans||[]).find(x=>x.id===id); if(!p) return;
+  p.due=fitMonths(addPer(p.due<today()?today():p.due,p.every,p.per),p.months); save(); toast('Skipped — next on '+niceDate(p.due)); render(); }
+/* ✓ Done: one tap logs it, if this phone knows who is using it; else it asks */
+function planDone(id){
+  const p=(S.plans||[]).find(x=>x.id===id); if(!p) return; const by=lastBy();
+  if(!by){ mAct('',{plan:id,date:today()}); return; }
+  if(!once('plan|'+id)) return;
+  const sc=Object.assign({},p.sc||{}); if(sc.t) sc.n=scopeTrees(sc).length;
+  const a={id:uid(),date:today(),st:'Done',grp:p.grp,k:p.k,name:p.name,sc:sc,byId:by,plan:p.id};
+  if(p.inp) a.inp=p.inp; if(p.dose) a.dose=p.dose; if(p.note) a.note=p.note;
+  S.acts.push(a); p.last=today(); p.due=fitMonths(addPer(today(),p.every,p.per),p.months);
+  save(); toast('✓ '+p.name+' — next on '+niceDate(p.due)); render();
+}
+function mPlanSugg(){
+  const have={}; (S.plans||[]).forEach(p=>have[p.k]=1);
+  openSheet(head('Suggested routines','Common work on Indian farms and orchards — tick what fits yours')+`
+    <div class="note" style="margin-top:8px">These are a starting point. After adding, tap any routine to change how often, which months, and where.</div>
+    <div style="margin-top:8px">${AG.map(g=>{ const L=PLAN_SUGG.filter(s=>s[0]===g[0]); if(!L.length) return '';
+      return `<div class="cs" style="margin:12px 0 4px"><b>${g[1]} ${esc(g[2])}</b></div>`+L.map(s=>{ const i=PLAN_SUGG.indexOf(s), it=AIM[s[1]];
+        return `<label class="chk" style="margin:7px 0;align-items:flex-start"><input type="checkbox" class="psg" value="${i}"${have[s[1]]?' disabled':''}>
+          <span><b style="font-weight:600">${esc(it.n)}</b><br><span class="cs" style="font-weight:500">${esc(s[2])}${have[s[1]]?' · already added':''}</span></span></label>`; }).join(''); }).join('')}</div>
+    <button class="b o w" style="margin-top:14px" onclick="addSugg()">Add the ticked routines</button>`);
+}
+function addSugg(){
+  const t=[...document.querySelectorAll('.psg:checked')].map(x=>PLAN_SUGG[+x.value]); if(!t.length){ toast('Tick at least one'); return; }
+  const sc=(S.trees||[]).length?{t:'farm'}:{t:''};
+  t.forEach(s=>{ const it=AIM[s[1]], animal=s[0]==='animal'||s[0]==='machine'||s[0]==='people'||s[0]==='weather'||s[0]==='compost';
+    S.plans.push({id:uid(),grp:s[0],k:s[1],name:it.n,sc:animal?{t:''}:sc,every:s[4],per:s[3],months:s[5].slice(),due:fitMonths(today(),s[5]),on:true,note:''}); });
+  save(); shut(); toast(t.length+' routine'+(t.length===1?'':'s')+' added ✅'); dyV='plan'; render();
+}
+
+/* ---------- trees & plants ---------- */
+const stCls=s=>({'Healthy':'ok','Needs care':'new','Sick':'late','Dead':'late','Replaced':'grey','Removed':'grey'}[s]||'grey');
+function lastFor(t){ const by={}; (S.acts||[]).filter(a=>a.st!=='Planned'&&inScope(a.sc,t)).forEach(a=>{ if(!by[a.grp]||a.date>by[a.grp]) by[a.grp]=a.date; }); return by; }
+function dyTrees(){
+  const T=S.trees||[], f=trF, q=f.q.trim().toLowerCase();
+  const L=T.filter(t=>(!f.b||(t.block||'No block')===f.b)&&(!f.c||t.crop===f.c)&&(!f.s||t.status===f.s)&&
+    (!q||(t.code+' '+(t.variety||'')+' '+(t.note||'')+' '+(t.source||'')).toLowerCase().includes(q)));
+  const by={}; L.forEach(t=>{ const k=t.block||'No block'; (by[k]=by[k]||[]).push(t); });
+  const cnt=(k,v)=>T.filter(t=>t[k]===v).length;
+  const crops=[...new Set(T.map(t=>t.crop).filter(Boolean))].sort(), blocks=[...new Set(T.map(t=>t.block||'No block'))].sort();
+  const live=T.filter(t=>!/Dead|Removed|Replaced/.test(t.status||'')).length;
+  return `<div class="g2"><div class="tile"><div class="ic g">🌳</div><div class="v n">${live}</div><div class="l">Growing now · ${T.length} numbered</div></div>
+      <div class="tile"><div class="ic r">!</div><div class="v n" style="color:${cnt('status','Sick')+cnt('status','Dead')?'var(--red)':'inherit'}">${cnt('status','Sick')+cnt('status','Needs care')}</div>
+        <div class="l">Sick or need care · ${cnt('status','Dead')} dead</div></div></div>
+    ${crops.length?`<div class="dchips" style="margin-top:10px">${crops.map(c=>`<span>${esc(c)}: ${T.filter(t=>t.crop===c&&!/Dead|Removed|Replaced/.test(t.status||'')).length}</span>`).join('')}</div>`:''}
+    <div class="two" style="margin-top:12px"><button class="b o" onclick="mTree()">＋ Add a tree</button><button class="b g" onclick="mTreesMany()">${lockIc()}＋ Add many</button></div>
+    <button class="b gh w" style="margin-top:8px" onclick="mTreeFile()">${lockIc()}⬆ Upload a tree list (Excel / CSV)</button>
+    ${T.length?`<div class="card" style="margin-top:12px"><h3>Find a tree</h3>
+      <div class="two"><div><label>Block</label><select onchange="trF.b=this.value;render()"><option value="">All blocks</option>${blocks.map(b=>`<option${f.b===b?' selected':''}>${esc(b)}</option>`).join('')}</select></div>
+        <div><label>Crop</label><select onchange="trF.c=this.value;render()"><option value="">All crops</option>${crops.map(c=>`<option${f.c===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+      <div class="two"><div><label>Health</label><select onchange="trF.s=this.value;render()"><option value="">Any</option>${TREE_ST.map(s=>`<option${f.s===s?' selected':''}>${s}</option>`).join('')}</select></div>
+        <div><label>Number / search</label><input value="${esc(f.q)}" placeholder="e.g. O-012" onchange="trF.q=this.value;render()"></div></div>
+      ${f.b||f.c||f.s||f.q?`<button class="b gh w" style="margin-top:9px" onclick="trF={b:'',c:'',s:'',q:''};render()">Clear</button>`:''}</div>
+      ${Object.keys(by).sort().map(b=>{ const open=Object.keys(by).length===1||!!q||(trOpen[b]!==undefined?trOpen[b]:L.length<=60), lim=trMore[b]||100;
+        return `<div class="card pad0"><div class="row tap" style="background:var(--green-l)" onclick="trOpen[${esc(JSON.stringify(b))}]=${open?'false':'true'};render()">
+          <div class="m"><b>${esc(b)}</b><span>${by[b].length} plant${by[b].length===1?'':'s'}</span></div>
+          <div class="e" style="display:flex;gap:6px;align-items:center"><button class="b gh s" onclick="event.stopPropagation();mAct('',{sc:{t:'block',b:${esc(JSON.stringify(b))}}})">Log for block</button><b>${open?'▾':'▸'}</b></div></div>
+          ${open?by[b].sort(codeSort).slice(0,lim).map(t=>`<div class="row tap" onclick="mTreeView('${t.id}')"><div class="av id">${esc(t.code)}</div>
+            <div class="m"><b>${esc([t.crop,t.variety].filter(Boolean).join(' · ')||'—')}</b>
+              <span>${esc([t.row?'Row '+t.row:'',t.pos?'No. '+t.pos+' in row':'',treeAge(t.planted)].filter(Boolean).join(' · '))}</span></div>
+            <div class="e"><span class="pill ${stCls(t.status)}">${esc(t.status||'Healthy')}</span></div></div>`).join('')
+            +(by[b].length>lim?`<button class="b gh w" style="margin:10px 0" onclick="trMore[${esc(JSON.stringify(b))}]=${lim+200};render()">Show ${Math.min(200,by[b].length-lim)} more of ${by[b].length-lim}</button>`:''):''}</div>`; }).join('')}`
+    :`<div class="card" style="margin-top:12px"><div class="empty"><div class="em">🌳</div><h3>No trees numbered yet</h3>
+        <p>Give every tree, plant and sapling its number once — then any work can be logged against exactly the trees it was done on.</p>
+        <button class="b o" onclick="mTreesMany()">Add many at once</button></div></div>`}`;
+}
+let T_=null;
+function mTree(id,pre){
+  const t=id?(S.trees||[]).find(x=>x.id===id):null;
+  T_=t?JSON.parse(JSON.stringify(t)):Object.assign({id:'',code:'',crop:'',variety:'',kind:'Tree',block:'',row:'',pos:'',planted:'',source:'',stock:'',status:'Healthy',note:''},pre||{});
+  openSheet(head(t?'Edit tree '+esc(t.code):'Add a tree','Its own number, and where it stands')+`
+    <div class="two"><div><label>Tree number <span class="req">*</span></label><input id="tCode" value="${esc(T_.code)}" placeholder="e.g. O-201"></div>
+      <div><label>Kind</label><select id="tKind">${TREE_KIND.map(k=>`<option${T_.kind===k?' selected':''}>${k}</option>`).join('')}</select></div></div>
+    <div class="two"><div><label>Crop <span class="req">*</span></label><input id="tCrop" list="dlTc" value="${esc(T_.crop)}" placeholder="pick or type">${dl_('dlTc',cropsAll().concat(CROPS))}</div>
+      <div><label>Variety</label><input id="tVar" list="dlTv" value="${esc(T_.variety)}" placeholder="e.g. Nagpur Santra">${dl_('dlTv',[...new Set((S.trees||[]).map(x=>x.variety))].concat(['Nagpur Santra','Kinnow','Mosambi (Nucellar)','Kesar','Alphonso','Dasheri','Totapuri','L-49 guava','Bhagwa pomegranate']))}</div></div>
+    <div class="two"><div><label>Block / plot</label><input id="tBlock" list="dlTb" value="${esc(T_.block)}" placeholder="e.g. Block A">${dl_('dlTb',blocksAll())}</div>
+      <div><label>Row · place in row</label><div class="two" style="gap:6px"><input id="tRow" value="${esc(T_.row)}" placeholder="row"><input id="tPos" value="${esc(T_.pos)}" placeholder="no."></div></div></div>
+    <div class="two"><div><label>Planted on</label><input type="date" id="tPl" value="${esc(T_.planted)}" max="${today()}"></div>
+      <div><label>Health</label><select id="tSt">${TREE_ST.map(s=>`<option${(T_.status||'Healthy')===s?' selected':''}>${s}</option>`).join('')}</select></div></div>
+    <div class="two"><div><label>From (nursery / seller)</label><input id="tSrc" list="dlTs" value="${esc(T_.source)}">${dl_('dlTs',[...new Set((S.trees||[]).map(x=>x.source))])}</div>
+      <div><label>Rootstock (optional)</label><input id="tStock" list="dlTr" value="${esc(T_.stock||'')}">${dl_('dlTr',['Rangpur lime','Jambheri (rough lemon)','Alemow','Trifoliate','Seedling'])}</div></div>
+    <label>Note</label><input id="tNote" value="${esc(T_.note)}" placeholder="anything special about this tree">
+    <button class="b o w" style="margin-top:14px" onclick="saveTree()">${t?'Save changes':'Add tree'}</button>
+    ${t?`<button class="b gh w" style="margin-top:9px;color:var(--red)" onclick="delTree('${t.id}')">Remove from the list</button>`:''}`);
+}
+function saveTree(){
+  const code=val('tCode').toUpperCase().replace(/\s+/g,''), crop=val('tCrop');
+  if(!showErrs({tCode:code?'':'A number is needed',tCrop:crop?'':'Crop is needed'})) return;
+  const clash=(S.trees||[]).find(x=>tkey(x.code)===tkey(code)&&x.id!==T_.id);
+  if(clash){ showErrs({tCode:'Tree '+clash.code+' already exists'}); return; }
+  const rec={code:code,crop:crop,variety:val('tVar'),kind:val('tKind'),block:val('tBlock'),row:val('tRow'),pos:val('tPos'),planted:val('tPl'),
+    source:val('tSrc'),stock:val('tStock'),status:val('tSt'),note:val('tNote')};
+  Object.keys(rec).forEach(k=>{ if(rec[k]==='') delete rec[k]; });
+  if(T_.id){ const t=(S.trees||[]).find(x=>x.id===T_.id); if(!t){ toast('That tree was removed on another phone'); shut(); render(); return; }
+    ['variety','block','row','pos','planted','source','stock','note'].forEach(k=>delete t[k]); Object.assign(t,rec); }
+  else S.trees.push(Object.assign({id:uid()},rec));
+  save(); shut(); toast('Saved ✅'); dyV='trees'; render();
+}
+function delTree(id){ const t=(S.trees||[]).find(x=>x.id===id); if(!t) return;
+  if(!isAdmin()){ toast('Only the owner can remove a tree — set its Health to Dead instead'); return; }
+  if(!confirm('Remove tree '+t.code+' from the list? Its diary entries stay. (If it died, set Health to Dead instead — that keeps its history.)')) return;
+  killRec(id); S.trees=S.trees.filter(x=>x.id!==id); save(); shut(); toast('Removed'); render(); }
+function mTreeView(id){
+  const t=(S.trees||[]).find(x=>x.id===id); if(!t) return;
+  const H=(S.acts||[]).filter(a=>inScope(a.sc,t)).sort((a,b)=>a.date<b.date?1:-1), last=lastFor(t);
+  openSheet(head('Tree '+esc(t.code),esc([t.crop,t.variety,t.kind].filter(Boolean).join(' · ')))+`
+    <div class="dchips" style="margin-top:8px"><span class="pill ${stCls(t.status)}" style="margin:0">${esc(t.status||'Healthy')}</span>
+      ${t.block?`<span>📍 ${esc(t.block)}${t.row?' · row '+esc(t.row):''}${t.pos?' · no. '+esc(t.pos):''}</span>`:''}
+      ${t.planted?`<span>🌱 planted ${esc(ledDate(t.planted))}${treeAge(t.planted)?' · '+esc(treeAge(t.planted)):''}</span>`:''}
+      ${t.source?`<span>from ${esc(t.source)}</span>`:''}${t.stock?`<span>rootstock ${esc(t.stock)}</span>`:''}</div>
+    ${t.note?`<div class="note" style="margin-top:8px">${esc(t.note)}</div>`:''}
+    <div class="cs" style="margin-top:12px">Last time</div>
+    <div class="dchips">${[['water','Watered'],['feed','Fed'],['protect','Sprayed'],['care','Pruned / care'],['weed','Weeded'],['harvest','Picked']]
+      .map(([g,w])=>`<span>${AGM[g].ic} ${w}: ${last[g]?esc(agoD(last[g])):'—'}</span>`).join('')}</div>
+    <label>Health now</label>
+    <div class="chips">${TREE_ST.map(s=>`<button class="${(t.status||'Healthy')===s?'on':''}" onclick="treeSt('${t.id}','${s}')">${s}</button>`).join('')}</div>
+    <div class="br" style="margin-top:12px"><button class="b o" onclick="mAct('',{sc:{t:'trees',codes:${esc(JSON.stringify(t.code))}}})">＋ Log work on this tree</button>
+      ${/Dead|Removed|Replaced/.test(t.status||'')?`<button class="b g" onclick="mAct('',{k:'gapfill',sc:{t:'trees',codes:${esc(JSON.stringify(t.code))}}})">🌱 Replanted here</button>`:''}
+      <button class="b gh" onclick="mTree('${t.id}')">✎ Edit</button></div>
+    <div class="cs" style="margin-top:14px">Its history · ${H.length} entr${H.length===1?'y':'ies'} (work on the whole farm, its block or crop counts too)</div>
+    <div class="card pad0" style="box-shadow:none;border:1px solid var(--line)">${H.length?H.slice(0,60).map(a=>`<div class="row"><div class="av">${actIc(a)}</div>
+      <div class="m"><b>${esc(actName(a))}</b><span>${esc(ledDate(a.date))} · ${esc(scopeTxt(a.sc,true)||'Not on plants')}${actBits(a)?' · '+esc(actBits(a)):''}</span>
+      ${a.note?`<span class="dnote">${esc(a.note)}</span>`:''}</div></div>`).join(''):'<div class="cs" style="padding:12px 0">Nothing logged on this tree yet.</div>'}</div>`);
+}
+function treeSt(id,s){ const t=(S.trees||[]).find(x=>x.id===id); if(!t) return; t.status=s; save(); toast(t.code+' is now '+s); mTreeView(id); }
+function mTreesMany(){
+  if(!isAdmin()){ toast('Only the owner can add trees in bulk'); return; }
+  openSheet(head('Add many trees','Numbers made for you, in order')+`
+    <div class="two"><div><label>Number starts with</label><input id="mPre" value="O-" placeholder="e.g. O-, M, MS-"></div>
+      <div><label>Digits</label><select id="mDig">${[1,2,3,4].map(n=>`<option value="${n}"${n===3?' selected':''}>${n} (e.g. ${'0'.repeat(n-1)}1)</option>`).join('')}</select></div></div>
+    <div class="two"><div><label>From number</label><input id="mFrom" type="number" inputmode="numeric" value="1"></div>
+      <div><label>To number</label><input id="mTo" type="number" inputmode="numeric" value="200"></div></div>
+    <div class="two"><div><label>Crop <span class="req">*</span></label><input id="mCrop" list="dlMc" placeholder="pick or type">${dl_('dlMc',cropsAll().concat(CROPS))}</div>
+      <div><label>Variety</label><input id="mVar" placeholder="e.g. Nagpur Santra"></div></div>
+    <div class="two"><div><label>Block / plot</label><input id="mBlock" list="dlMb" placeholder="e.g. Block A">${dl_('dlMb',blocksAll())}</div>
+      <div><label>Kind</label><select id="mKind">${TREE_KIND.map(k=>`<option>${k}</option>`).join('')}</select></div></div>
+    <div class="two"><div><label>Trees in each row (optional)</label><input id="mPerRow" type="number" inputmode="numeric" placeholder="e.g. 20"></div>
+      <div><label>First row number</label><input id="mRow1" type="number" inputmode="numeric" value="1"></div></div>
+    <div class="hint">With trees per row filled in, each tree also gets its row and its place in the row.</div>
+    <div class="two"><div><label>Planted on</label><input type="date" id="mPl" max="${today()}"></div>
+      <div><label>From (nursery)</label><input id="mSrc"></div></div>
+    <div class="note" id="mPrev" style="margin-top:10px">Fill in the boxes to see the numbers.</div>
+    <button class="b o w" style="margin-top:14px" onclick="saveTreesMany()">Add these trees</button>`);
+  ['mPre','mDig','mFrom','mTo'].forEach(i=>{ const el=$(i); if(el) el.addEventListener('input',prevMany); }); prevMany();
+}
+function manyCodes(){ const pre=val('mPre').toUpperCase().replace(/\s+/g,''), dig=+val('mDig')||3, a=Math.floor(nval('mFrom')), b=Math.floor(nval('mTo'));
+  if(!(a>=0)||!(b>=a)||b-a>4999) return null; const L=[]; for(let n=a;n<=b;n++) L.push(pre+String(n).padStart(dig,'0')); return L; }
+function prevMany(){ const L=manyCodes(), el=$('mPrev'); if(!el) return;
+  if(!L){ el.textContent='Check the numbers (up to 5,000 at a time).'; return; }
+  const have={}; (S.trees||[]).forEach(t=>have[tkey(t.code)]=1); const dup=L.filter(c=>have[tkey(c)]).length;
+  el.innerHTML=`<b>${L.length} trees</b>: ${esc(L[0])}${L.length>1?' to '+esc(L[L.length-1]):''}${dup?` · <b style="color:var(--red)">${dup} already exist and will be left out</b>`:''}`; }
+function saveTreesMany(){
+  const L=manyCodes(), crop=val('mCrop'); if(!L){ toast('Check the numbers'); return; } if(!crop){ toast('Type the crop'); return; }
+  const have={}; (S.trees||[]).forEach(t=>have[tkey(t.code)]=1);
+  const per=Math.floor(nval('mPerRow')), r1=Math.floor(nval('mRow1'))||1, base=uid(); let n=0;
+  L.forEach((c,i)=>{ if(have[tkey(c)]) return;
+    const t={id:base+'-'+i.toString(36),code:c,crop:crop,kind:val('mKind')||'Tree',status:'Healthy'};
+    if(val('mVar')) t.variety=val('mVar'); if(val('mBlock')) t.block=val('mBlock'); if(val('mPl')) t.planted=val('mPl'); if(val('mSrc')) t.source=val('mSrc');
+    if(per>0){ t.row=String(r1+Math.floor(i/per)); t.pos=String(i%per+1); }
+    S.trees.push(t); n++; });
+  save(); shut(); toast(n+' trees added ✅'); dyV='trees'; render();
+}
+/* a tree list kept in Excel: number, crop, variety, block, row, planted … */
+function mTreeFile(){
+  if(!isAdmin()){ toast('Only the owner can upload a tree list'); return; }
+  openSheet(head('Upload a tree list','Excel or CSV, one tree per line')+`
+    <div class="note" style="margin-top:8px">Columns it understands: <b>Tree no</b> (needed), Crop, Variety, Block / Plot, Row, Position, Planted on, From, Status, Note.
+      Trees whose number already exists are updated, not doubled.</div>
+    <label class="b o w" style="margin-top:12px;cursor:pointer;color:#fff">⬆ Choose a file
+      <input type="file" style="display:none" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt" onchange="treeFile(this.files[0])"></label>
+    <div class="hint" id="tfMsg"></div>`);
+}
+async function treeFile(f){
+  if(!f) return; const say=t=>{ if($('tfMsg')) $('tfMsg').textContent=t; }; say('Reading '+f.name+'…');
+  try{
+    const ext=(f.name.split('.').pop()||'').toLowerCase(); let sheets;
+    if(['xlsx','xls','xlsm','ods'].includes(ext)){ const X=await xlsxReady(); const wb=X.read(await f.arrayBuffer(),{type:'array',cellNF:true});
+      sheets=wb.SheetNames.map(n=>sheetRows(X,wb.Sheets[n])); }
+    else sheets=textSheets(await f.text(),f.name).filter(s=>!s.syn).map(s=>s.rows);
+    const H=[['code',/tree|^no\.?$|number|^code$|^id$|plant no/i],['crop',/crop|fruit|^type$|species/i],['variety',/variet/i],['block',/block|plot|field|area|section/i],
+      ['row',/^row|line/i],['pos',/pos|place|column|^col/i],['planted',/plant(ed|ing)? ?(on|date)|^date|year/i],['source',/from|nursery|source|supplier/i],
+      ['status',/status|health|condition/i],['note',/note|remark|comment/i]];
+    let best=null;
+    sheets.forEach(rows=>{ for(let i=0;i<Math.min(rows.length,30);i++){ const m={};
+      (rows[i]||[]).forEach((c,j)=>{ const h=cellText(c).trim(); if(!h) return; for(const [k,rx] of H){ if(m[k]===undefined&&rx.test(h)){ m[k]=j; break; } } });
+      if(m.code!==undefined){ const n=rows.slice(i+1).filter(r=>cellText((r||[])[m.code]).trim()).length; if(!best||n>best.n) best={rows:rows,h:i,m:m,n:n}; break; } } });
+    if(!best||!best.n){ say('No "Tree no" column found. Put the tree numbers under a heading like "Tree no".'); return; }
+    const idx=treeIdx(); let add=0, upd=0; const base=uid();
+    best.rows.slice(best.h+1).forEach((r,i)=>{ const g=k=>best.m[k]===undefined?'':cellText(r[best.m[k]]).trim();
+      const code=g('code').toUpperCase().replace(/\s+/g,''); if(!code) return;
+      const rec={}; ['crop','variety','block','row','pos','source','note'].forEach(k=>{ const v=g(k); if(v) rec[k]=v; });
+      const pd=best.m.planted===undefined?null:dateBits(r[best.m.planted]); if(pd&&!pd.bad&&pd.y) rec.planted=pd.y+'-'+pad(pd.m,2)+'-'+pad(pd.d,2);
+      const st=g('status'); if(st){ const s=TREE_ST.find(x=>x.toLowerCase()===st.toLowerCase()); if(s) rec.status=s; }
+      const t=idx[tkey(code)];
+      if(t){ Object.assign(t,rec); upd++; } else { const n=Object.assign({id:base+'-'+i.toString(36),code:code,crop:rec.crop||'Unknown',kind:'Tree',status:'Healthy'},rec); S.trees.push(n); idx[tkey(code)]=n; add++; } });
+    save(); shut(); toast(add+' added, '+upd+' updated ✅'); dyV='trees'; render();
+  }catch(e){ say(e&&e.message==='xlsx-unavailable'?'Reading Excel needs internet the first time. Try again, or save it as CSV.':'Could not read that file. Try saving it as CSV.'); }
+}
+
+/* ---------- on the Home screen ---------- */
+function diaryHomeCard(){
+  const t=today(), done=(S.acts||[]).filter(a=>a.date===t&&a.st!=='Planned').length, due=dueToday(t), n=due.P.length+due.F.length+due.L.length;
+  if(!done&&!n&&!(S.acts||[]).length&&!(S.plans||[]).length) return `<div class="eb">Farm work</div><div class="card tap" onclick="go('diary')">
+      <div class="row" style="border:0;padding:0"><div class="av">📒</div><div class="m"><b>Farm diary</b><span>Log watering, spraying, labour and every tree's care</span></div><div class="e"><b>›</b></div></div></div>`;
+  return `<div class="eb">Farm work</div><div class="g2"><div class="tile tap" onclick="dyV='today';go('diary')"><div class="ic g">📒</div><div class="v n">${done}</div><div class="l">Jobs logged today</div></div>
+    <div class="tile tap" onclick="dyV='today';go('diary')"><div class="ic o">🔁</div>${n?`<span class="badge">${n} due</span>`:''}<div class="v n">${n}</div><div class="l">Jobs to do</div></div></div>`;
+}
+
 /* ═══════════════ 10a. INVOICE & RECEIPT PDFs  (jsPDF, MIT licence) ═══════════════ */
 async function jsPDFready(){
   if(!window.jspdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -3771,6 +4855,10 @@ function exportCSV(){
     o.pincode||'',o.city||'',o.address||'',o.status])));});
   L.push(''); L.push('PAYMENTS'); L.push(csvRow(['Date','Cust ID','Customer','Amount','Mode']));
   S.payments.forEach(p=>{const c=S.customers.find(x=>x.id===p.custId)||{};L.push(csvRow([p.date,c.code,c.name,p.amount,p.mode]));});
+  if((S.acts||[]).length){ L.push(''); L.push('FARM DIARY'); L.push(csvRow(actCols()));
+    (S.acts||[]).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(a=>L.push(csvRow(actVals(a)))); }
+  if((S.trees||[]).length){ L.push(''); L.push('TREES AND PLANTS'); L.push(csvRow(['Tree no','Crop','Variety','Kind','Block','Row','Place in row','Planted on','From','Health','Note']));
+    (S.trees||[]).forEach(t=>L.push(csvRow([t.code,t.crop||'',t.variety||'',t.kind||'',t.block||'',t.row||'',t.pos||'',t.planted||'',t.source||'',t.status||'',t.note||'']))); }
   L.push(''); L.push('EXPENSES'); L.push(csvRow(['Date','Category','Amount','Paid to','Mode','Note']));
   S.expenses.forEach(e=>L.push(csvRow([e.date,e.cat,e.amount,e.payee||'',e.mode,e.note])));
   dl('farmbook-'+today()+'.csv',L.join('\n'));
@@ -3779,7 +4867,7 @@ function exportJSON(){ dl('farmbook-backup-'+today()+'.json',JSON.stringify(S,nu
 
 /* ═══════════════ 11. BOOT ═══════════════ */
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
-$('fab').addEventListener('click',mOrder);
+$('fab').addEventListener('click',()=>V==='diary'?mAct():mOrder());
 seedIfNew();
 seedExpenses();
 initSig();
