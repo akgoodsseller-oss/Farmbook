@@ -253,6 +253,15 @@ table.led tfoot td{position:sticky;bottom:0;background:var(--white);font-weight:
 .av.id{width:auto;min-width:46px;padding:0 7px;font-size:11.5px;font-weight:700;color:var(--green)}
 .bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden}
 .bar>div{height:100%;background:var(--green);border-radius:6px}
+.trbar{display:flex;gap:8px;align-items:center;margin:14px 0 10px}
+.trbar>.b{flex:none}
+.row.sel{background:var(--green-l)}
+.row .tchk,table.led .tchk{width:18px;height:18px;flex:none;accent-color:var(--green);margin:0 2px 0 0;pointer-events:none}
+table.led tr.sel td{background:var(--green-l)}
+table.tb tr.tap td{padding-top:8px;padding-bottom:8px;border-top:1px solid var(--line)}
+.trow .m b{white-space:normal;overflow:visible;text-overflow:clip}
+table.trt td{white-space:nowrap}
+table.trt td.w{white-space:normal;min-width:160px}
 
 /* ---- orange button with words, and New order in the top bar ---- */
 header .hb{flex:none;border:0;background:var(--orange);color:#fff;font-family:Figtree;font-weight:700;font-size:12.5px;padding:7px 11px;border-radius:20px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -964,7 +973,7 @@ async function mDiag(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
-const APP_BUILD='2026-12-24a';     /* shown in Admin, so you can tell which file a phone has */
+const APP_BUILD='2026-12-24b';     /* shown in Admin, so you can tell which file a phone has */
 
 /* ── the readable tabs fill themselves ──
    The Sheet rewrites its seven readable tabs at most once every 3 minutes,
@@ -1351,7 +1360,8 @@ function render(){ killCharts(); privPaint(); updatePaint();
 /* ---------- the orange button: the main job of each page ---------- */
 function fabAct(){
   if(V==='diary') return dyV==='plan'?{t:'Add a routine',fn:()=>mPlan()}
-    :dyV==='trees'?{t:'Add a tree',fn:()=>mTree()}:{t:'Log work',fn:()=>mAct()};
+    :dyV==='trees'?(trPick?{t:trNsel()?'Edit '+trNsel()+' tree'+(trNsel()===1?'':'s'):'Pick trees to edit',fn:mTreesBulk}:{t:'Add a tree',fn:()=>mTree()})
+    :{t:'Log work',fn:()=>mAct()};
   if(V==='stock') return {t:'Add stock',lock:true,fn:fabStock};
   if(V==='spends') return {t:'Add a spend',fn:()=>mExpense()};
   if(V==='money') return {t:'Money received',fn:()=>mPayment()};
@@ -4544,38 +4554,172 @@ function addSugg(){
 /* ---------- trees & plants ---------- */
 const stCls=s=>({'Healthy':'ok','Needs care':'new','Sick':'late','Dead':'late','Replaced':'grey','Removed':'grey'}[s]||'grey');
 function lastFor(t){ const by={}; (S.acts||[]).filter(a=>a.st!=='Planned'&&inScope(a.sc,t)).forEach(a=>{ if(!by[a.grp]||a.date>by[a.grp]) by[a.grp]=a.date; }); return by; }
+/* ---------- the tree register: every tree with its details, editable one by one or many at once ---------- */
+let trV='list', trPick=false, trSel={}, trLim=300;
+const trLive=t=>!/Dead|Removed|Replaced/.test(t.status||'');
+/* when each tree was last watered, fed, sprayed … — one pass over the diary */
+let LT_=null, LTk='';
+function lastByTree(){
+  const A=S.acts||[], T=S.trees||[], k=A.length+'|'+T.length+'|'+A.reduce((m,a)=>Math.max(m,a.u||0),0)+'|'+T.reduce((m,t)=>Math.max(m,t.u||0),0);
+  if(LT_&&LTk===k) return LT_;
+  const out={};
+  A.forEach(a=>{ if(a.st==='Planned'||!a.sc||!a.sc.t||['water','feed','protect','care','weed','harvest'].indexOf(a.grp)<0) return;
+    scopeTrees(a.sc).forEach(t=>{ const o=out[t.id]||(out[t.id]={}); if(!o[a.grp]||a.date>o[a.grp]) o[a.grp]=a.date; }); });
+  LT_=out; LTk=k; return out;
+}
+function trFiltered(){
+  const f=trF, q=f.q.trim().toLowerCase(), byCode=q?parseCodes(f.q).trees:[], hit={}; byCode.forEach(t=>hit[t.id]=1);
+  return (S.trees||[]).filter(t=>(!f.b||(t.block||'No block')===f.b)&&(!f.c||t.crop===f.c)&&(!f.s||(t.status||'Healthy')===f.s)&&
+    (!q||hit[t.id]||(t.code+' '+(t.crop||'')+' '+(t.variety||'')+' '+(t.note||'')+' '+(t.source||'')+' '+(t.stock||'')).toLowerCase().includes(q)))
+    .sort((a,b)=>{ const x=a.block||'~', y=b.block||'~'; return x<y?-1:x>y?1:codeSort(a,b); });
+}
+const trNsel=()=>Object.keys(trSel).filter(id=>(S.trees||[]).some(t=>t.id===id)).length;
 function dyTrees(){
-  const T=S.trees||[], f=trF, q=f.q.trim().toLowerCase();
-  const L=T.filter(t=>(!f.b||(t.block||'No block')===f.b)&&(!f.c||t.crop===f.c)&&(!f.s||t.status===f.s)&&
-    (!q||(t.code+' '+(t.variety||'')+' '+(t.note||'')+' '+(t.source||'')).toLowerCase().includes(q)));
-  const by={}; L.forEach(t=>{ const k=t.block||'No block'; (by[k]=by[k]||[]).push(t); });
-  const cnt=(k,v)=>T.filter(t=>t[k]===v).length;
-  const crops=[...new Set(T.map(t=>t.crop).filter(Boolean))].sort(), blocks=[...new Set(T.map(t=>t.block||'No block'))].sort();
-  const live=T.filter(t=>!/Dead|Removed|Replaced/.test(t.status||'')).length;
-  return `<div class="g2"><div class="tile"><div class="ic g">🌳</div><div class="v n">${live}</div><div class="l">Growing now · ${T.length} numbered</div></div>
-      <div class="tile"><div class="ic r">!</div><div class="v n" style="color:${cnt('status','Sick')+cnt('status','Dead')?'var(--red)':'inherit'}">${cnt('status','Sick')+cnt('status','Needs care')}</div>
-        <div class="l">Sick or need care · ${cnt('status','Dead')} dead</div></div></div>
-    ${crops.length?`<div class="dchips" style="margin-top:10px">${crops.map(c=>`<span>${esc(c)}: ${T.filter(t=>t.crop===c&&!/Dead|Removed|Replaced/.test(t.status||'')).length}</span>`).join('')}</div>`:''}
-    <div class="two" style="margin-top:12px"><button class="b o" onclick="mTree()">＋ Add a tree</button><button class="b g" onclick="mTreesMany()">${lockIc()}＋ Add many</button></div>
+  const T=S.trees||[], f=trF;
+  if(!T.length) return `<div class="two" style="margin-top:4px"><button class="b o" onclick="mTree()">＋ Add a tree</button><button class="b g" onclick="mTreesMany()">${lockIc()}＋ Add many</button></div>
     <button class="b gh w" style="margin-top:8px" onclick="mTreeFile()">${lockIc()}⬆ Upload a tree list (Excel / CSV)</button>
-    ${T.length?`<div class="card" style="margin-top:12px"><h3>Find a tree</h3>
+    <div class="card" style="margin-top:12px"><div class="empty"><div class="em">🌳</div><h3>No trees numbered yet</h3>
+      <p>Give every tree, plant and sapling its number once — then any work can be logged against exactly the trees it was done on.</p>
+      <button class="b o" onclick="mTreesMany()">Add many at once</button></div></div>`;
+  const L=trFiltered(), live=T.filter(trLive).length, hc=s=>T.filter(t=>(t.status||'Healthy')===s).length;
+  const crops=[...new Set(T.map(t=>t.crop).filter(Boolean))].sort(), blocks=[...new Set(T.map(t=>t.block||'No block'))].sort();
+  const filt=!!(f.b||f.c||f.s||f.q), nsel=trNsel();
+  /* blocks at a glance */
+  const bRows=blocks.map(b=>{ const B=T.filter(t=>(t.block||'No block')===b), c=[...new Set(B.map(t=>t.crop).filter(Boolean))];
+    const sick=B.filter(t=>/Sick|Needs care/.test(t.status||'')).length, dead=B.filter(t=>/Dead/.test(t.status||'')).length;
+    return `<tr class="tap" onclick="trF.b=${esc(JSON.stringify(b))};render()"><td><b>${esc(b)}</b><div class="mu" style="font-size:11.5px">${esc(c.join(', ')||'—')}</div></td>
+      <td class="r">${B.filter(trLive).length}</td><td class="r"${sick?' style="color:var(--orange-d)"':''}>${sick}</td><td class="r"${dead?' style="color:var(--red)"':''}>${dead}</td>
+      <td class="r"><button class="b gh s" style="padding:4px 8px" onclick="event.stopPropagation();mBlockRename(${esc(JSON.stringify(b))})" title="Rename">✎</button></td></tr>`; }).join('');
+  return `<div class="g2"><div class="tile"><div class="ic g">🌳</div><div class="v n">${live}</div><div class="l">Growing now · ${T.length} numbered</div></div>
+      <div class="tile"><div class="ic r">!</div><div class="v n" style="color:${hc('Sick')+hc('Dead')?'var(--red)':'inherit'}">${hc('Sick')+hc('Needs care')}</div>
+        <div class="l">Sick or need care · ${hc('Dead')} dead</div></div></div>
+    ${crops.length?`<div class="dchips" style="margin-top:10px">${crops.map(c=>`<span>${esc(c)}: ${T.filter(t=>t.crop===c&&trLive(t)).length}</span>`).join('')}</div>`:''}
+    <div class="two" style="margin-top:12px"><button class="b o" onclick="mTree()">＋ Add a tree</button><button class="b g" onclick="mTreesMany()">${lockIc()}＋ Add many</button></div>
+    <div class="two" style="margin-top:8px"><button class="b gh" onclick="mTreeFile()">${lockIc()}⬆ Upload list</button><button class="b gh" onclick="trExcel()">⬇ Tree list (Excel)</button></div>
+    <div class="hint">To change many trees in Excel: download the list, edit it, and upload it again — trees are matched by their number.</div>
+
+    <div class="card pad0" style="margin-top:12px"><div style="padding:12px 14px 4px"><h3 style="margin:0">Blocks</h3><div class="cs">Tap a block to see its trees</div></div>
+      <table class="tb" style="margin:0 6px 8px;width:calc(100% - 12px)"><tr class="mu" style="font-size:11.5px"><td>Block</td><td class="r">Growing</td><td class="r">Care / sick</td><td class="r">Dead</td><td></td></tr>${bRows}</table></div>
+
+    <div class="card"><h3>Find trees</h3>
       <div class="two"><div><label>Block</label><select onchange="trF.b=this.value;render()"><option value="">All blocks</option>${blocks.map(b=>`<option${f.b===b?' selected':''}>${esc(b)}</option>`).join('')}</select></div>
         <div><label>Crop</label><select onchange="trF.c=this.value;render()"><option value="">All crops</option>${crops.map(c=>`<option${f.c===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
       <div class="two"><div><label>Health</label><select onchange="trF.s=this.value;render()"><option value="">Any</option>${TREE_ST.map(s=>`<option${f.s===s?' selected':''}>${s}</option>`).join('')}</select></div>
-        <div><label>Number / search</label><input value="${esc(f.q)}" placeholder="e.g. O-012" onchange="trF.q=this.value;render()"></div></div>
-      ${f.b||f.c||f.s||f.q?`<button class="b gh w" style="margin-top:9px" onclick="trF={b:'',c:'',s:'',q:''};render()">Clear</button>`:''}</div>
-      ${Object.keys(by).sort().map(b=>{ const open=Object.keys(by).length===1||!!q||(trOpen[b]!==undefined?trOpen[b]:L.length<=60), lim=trMore[b]||100;
-        return `<div class="card pad0"><div class="row tap" style="background:var(--green-l)" onclick="trOpen[${esc(JSON.stringify(b))}]=${open?'false':'true'};render()">
-          <div class="m"><b>${esc(b)}</b><span>${by[b].length} plant${by[b].length===1?'':'s'}</span></div>
-          <div class="e" style="display:flex;gap:6px;align-items:center"><button class="b gh s" onclick="event.stopPropagation();mAct('',{sc:{t:'block',b:${esc(JSON.stringify(b))}}})">Log for block</button><b>${open?'▾':'▸'}</b></div></div>
-          ${open?by[b].sort(codeSort).slice(0,lim).map(t=>`<div class="row tap" onclick="mTreeView('${t.id}')"><div class="av id">${esc(t.code)}</div>
-            <div class="m"><b>${esc([t.crop,t.variety].filter(Boolean).join(' · ')||'—')}</b>
-              <span>${esc([t.row?'Row '+t.row:'',t.pos?'No. '+t.pos+' in row':'',treeAge(t.planted)].filter(Boolean).join(' · '))}</span></div>
-            <div class="e"><span class="pill ${stCls(t.status)}">${esc(t.status||'Healthy')}</span></div></div>`).join('')
-            +(by[b].length>lim?`<button class="b gh w" style="margin:10px 0" onclick="trMore[${esc(JSON.stringify(b))}]=${lim+200};render()">Show ${Math.min(200,by[b].length-lim)} more of ${by[b].length-lim}</button>`:''):''}</div>`; }).join('')}`
-    :`<div class="card" style="margin-top:12px"><div class="empty"><div class="em">🌳</div><h3>No trees numbered yet</h3>
-        <p>Give every tree, plant and sapling its number once — then any work can be logged against exactly the trees it was done on.</p>
-        <button class="b o" onclick="mTreesMany()">Add many at once</button></div></div>`}`;
+        <div><label>Number / search</label><input value="${esc(f.q)}" placeholder="e.g. O-012 or O-1 to O-20" onchange="trF.q=this.value;render()"></div></div>
+      ${filt?`<button class="b gh w" style="margin-top:9px" onclick="trF={b:'',c:'',s:'',q:''};render()">Show all trees</button>`:''}</div>
+
+    <div class="trbar">
+      <div class="seg" style="margin:0;flex:1">${[['list','☰ List'],['table','▦ Table']].map(o=>`<button class="${trV===o[0]?'on':''}" onclick="trV='${o[0]}';render()">${o[1]}</button>`).join('')}</div>
+      <button class="b ${trPick?'o':'gh'} s" onclick="trPick=!trPick;if(!trPick)trSel={};render()">${trPick?'Done':'☑ Select'}</button></div>
+    ${trPick?`<div class="note" style="margin-bottom:10px"><b id="trN">${nsel}</b> selected. Tap trees to pick them, then tap <b>Edit</b> at the bottom.
+        <div class="br" style="margin-top:7px"><button class="b gh s" style="background:#fff" onclick="trSelAll()">Select all ${L.length} shown</button>
+        <button class="b gh s" style="background:#fff" onclick="trSel={};render()">Clear</button></div></div>`:''}
+    <div class="cs" style="margin-bottom:6px">${L.length} tree${L.length===1?'':'s'}${filt?' match':''}${trPick?'':' · tap one to see it, ✎ to edit'}</div>
+    ${!L.length?`<div class="empty"><div class="em">🔎</div><h3>No tree matches</h3><p>Try other filters.</p></div>`:trV==='table'?trTable(L):trList(L)}`;
+}
+function trRow(t){
+  const on=!!trSel[t.id], sub=[t.row?'Row '+t.row:'',t.pos?'No. '+t.pos+' in row':'',t.planted?'planted '+ledDate(t.planted):'',treeAge(t.planted),t.kind&&t.kind!=='Tree'?t.kind:''].filter(Boolean).join(' · ');
+  return `<div class="row trow tap${on?' sel':''}" id="tr_${t.id}" onclick="${trPick?`trToggle('${t.id}')`:`mTreeView('${t.id}')`}">
+    ${trPick?`<input type="checkbox" class="tchk"${on?' checked':''} tabindex="-1" aria-label="Select ${esc(t.code)}">`:''}
+    <div class="av id">${esc(t.code)}</div>
+    <div class="m"><b>${esc([t.crop,t.variety].filter(Boolean).join(' · ')||'—')}</b><span>${esc(sub||'—')}</span>
+      ${t.note?`<span class="dnote">📝 ${esc(t.note)}</span>`:''}</div>
+    <div class="e" style="display:flex;gap:6px;align-items:center"><span class="pill ${stCls(t.status)}">${esc(t.status||'Healthy')}</span>
+      ${trPick?'':`<button class="b gh s" style="padding:5px 9px" onclick="event.stopPropagation();mTree('${t.id}')" aria-label="Edit ${esc(t.code)}">✎</button>`}</div></div>`;
+}
+function trList(L){
+  const by={}; L.forEach(t=>{ const k=t.block||'No block'; (by[k]=by[k]||[]).push(t); });
+  return Object.keys(by).sort((a,b)=>a==='No block'?1:b==='No block'?-1:a<b?-1:1).map(b=>{ const lim=trMore[b]||100, B=by[b];
+    return `<div class="card pad0"><div class="row" style="background:var(--green-l)">
+        <div class="m"><b>${esc(b)}</b><span>${B.length} plant${B.length===1?'':'s'}</span></div>
+        <div class="e"><button class="b gh s" style="background:#fff" onclick="mAct('',{sc:{t:'block',b:${esc(JSON.stringify(b))}}})">Log for block</button></div></div>
+      ${B.slice(0,lim).map(trRow).join('')}
+      ${B.length>lim?`<button class="b gh w" style="margin:10px 0" onclick="trMore[${esc(JSON.stringify(b))}]=${lim+200};render()">Show ${Math.min(200,B.length-lim)} more of ${B.length-lim}</button>`:''}</div>`; }).join('');
+}
+const TR_COLS=['Tree no','Crop','Variety','Kind','Block','Row','Place in row','Planted on','Age','From','Rootstock','Health','Last watered','Last fed','Last sprayed','Last pruned / care','Note'];
+function trVals(t,lt){ const o=lt[t.id]||{};
+  return [t.code,t.crop||'',t.variety||'',t.kind||'',t.block||'',t.row||'',t.pos||'',t.planted||'',treeAge(t.planted),t.source||'',t.stock||'',t.status||'Healthy',
+    o.water||'',o.feed||'',o.protect||'',o.care||'',t.note||'']; }
+function trTable(L){
+  const lt=lastByTree(), D=[7,12,13,14,15];
+  return `<div class="ledwrap"><table class="led trt"><thead><tr>${trPick?'<th></th>':''}${TR_COLS.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+    ${L.slice(0,trLim).map(t=>`<tr class="tap${trSel[t.id]?' sel':''}" id="tr_${t.id}" onclick="${trPick?`trToggle('${t.id}')`:`mTreeView('${t.id}')`}">
+      ${trPick?`<td><input type="checkbox" class="tchk"${trSel[t.id]?' checked':''} tabindex="-1"></td>`:''}
+      ${trVals(t,lt).map((v,i)=>`<td class="${i===0?'d':i===16?'w':''}">${i===11?`<span class="pill ${stCls(v)}" style="margin:0">${esc(v)}</span>`:esc(D.includes(i)&&v?ledDate(v):v)}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    ${L.length>trLim?`<button class="b gh w" style="margin-top:8px" onclick="trLim+=300;render()">Show ${Math.min(300,L.length-trLim)} more</button>`:''}`;
+}
+function trToggle(id){
+  if(trSel[id]) delete trSel[id]; else trSel[id]=1;
+  const el=$('tr_'+id); if(el){ el.classList.toggle('sel',!!trSel[id]); const c=el.querySelector('.tchk'); if(c) c.checked=!!trSel[id]; }
+  if($('trN')) $('trN').textContent=trNsel(); fabPaint();
+}
+function trSelAll(){ trFiltered().forEach(t=>trSel[t.id]=1); render(); }
+async function trExcel(){
+  const lt=lastByTree(), L=(S.trees||[]).slice().sort((a,b)=>{ const x=a.block||'~', y=b.block||'~'; return x<y?-1:x>y?1:codeSort(a,b); });
+  let X; try{ X=await xlsxReady(); }catch(e){
+    dl('tree-list-'+today()+'.csv','\ufeff'+[csvRow(TR_COLS)].concat(L.map(t=>csvRow(trVals(t,lt)))).join('\n')); toast('Excel needs internet the first time — saved a CSV instead'); return; }
+  const toN=v=>{ const p=String(v).split('-').map(Number); return p.length===3&&p[0]>1900?Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(1899,11,30))/864e5):v; };
+  const aoa=[TR_COLS].concat(L.map(t=>trVals(t,lt).map((v,i)=>[7,12,13,14,15].includes(i)&&v?toN(v):v)));
+  const ws=X.utils.aoa_to_sheet(aoa);
+  for(let r=1;r<aoa.length;r++) [7,12,13,14,15].forEach(c=>{ const x=ws[X.utils.encode_cell({r:r,c:c})]; if(x&&typeof x.v==='number') x.z='dd/mm/yyyy'; });
+  ws['!cols']=TR_COLS.map((c,i)=>({wch:[10,18,16,8,12,6,8,12,10,16,14,11,12,12,12,12,30][i]||12}));
+  const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,'Trees');
+  dl('tree-list-'+today()+'.xlsx',X.write(wb,{bookType:'xlsx',type:'array'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+/* many trees at once: only what is filled in changes */
+function mTreesBulk(){
+  const ids=Object.keys(trSel).filter(id=>(S.trees||[]).some(t=>t.id===id));
+  if(!ids.length){ toast('Tap the trees to change first'); return; }
+  if(!isAdmin()){ toast('Only the owner can change many trees at once'); return; }
+  const T=(S.trees||[]).filter(t=>trSel[t.id]), keep='<option value="">— keep as it is —</option>';
+  openSheet(head('Edit '+ids.length+' tree'+(ids.length===1?'':'s'),esc(packCodes(T).slice(0,120)))+`
+    <div class="note" style="margin-top:8px">Only what you fill in is changed. Empty boxes leave each tree as it is.</div>
+    <div class="two"><div><label>Crop</label><input id="bCrop" list="dlBc" placeholder="keep">${dl_('dlBc',cropsAll().concat(CROPS))}</div>
+      <div><label>Variety</label><input id="bVar" list="dlBv" placeholder="keep">${dl_('dlBv',[...new Set((S.trees||[]).map(x=>x.variety))])}</div></div>
+    <div class="two"><div><label>Block / plot</label><input id="bBlock" list="dlBb" placeholder="keep">${dl_('dlBb',blocksAll())}</div>
+      <div><label>Kind</label><select id="bKind">${keep}${TREE_KIND.map(k=>`<option>${k}</option>`).join('')}</select></div></div>
+    <div class="two"><div><label>Row</label><input id="bRow" placeholder="keep"></div>
+      <div><label>Planted on</label><input type="date" id="bPl" max="${today()}"></div></div>
+    <div class="two"><div><label>From (nursery)</label><input id="bSrc" list="dlBs" placeholder="keep">${dl_('dlBs',[...new Set((S.trees||[]).map(x=>x.source))])}</div>
+      <div><label>Rootstock</label><input id="bStock" list="dlBr" placeholder="keep">${dl_('dlBr',['Rangpur lime','Jambheri (rough lemon)','Alemow','Trifoliate','Seedling'])}</div></div>
+    <label>Health</label><select id="bSt">${keep}${TREE_ST.map(s=>`<option>${s}</option>`).join('')}</select>
+    <label>Note</label><input id="bNote" placeholder="keep">
+    <label class="chk"><input type="checkbox" id="bNoteClr"> Clear the note on these trees</label>
+    <button class="b o w" style="margin-top:14px" onclick="saveTreesBulk()">Apply to ${ids.length} tree${ids.length===1?'':'s'}</button>
+    <button class="b gh w" style="margin-top:9px;color:var(--red)" onclick="delTreesBulk()">Remove these ${ids.length} from the list</button>`);
+}
+function saveTreesBulk(){
+  const ch={crop:val('bCrop'),variety:val('bVar'),block:val('bBlock'),kind:val('bKind'),row:val('bRow'),planted:val('bPl'),source:val('bSrc'),stock:val('bStock'),status:val('bSt'),note:val('bNote')};
+  Object.keys(ch).forEach(k=>{ if(!ch[k]) delete ch[k]; });
+  const clr=$('bNoteClr')&&$('bNoteClr').checked;
+  if(!Object.keys(ch).length&&!clr){ toast('Fill in what should change'); return; }
+  const T=(S.trees||[]).filter(t=>trSel[t.id]);
+  T.forEach(t=>{ Object.assign(t,ch); if(clr&&!ch.note) delete t.note; });
+  save(); shut(); trSel={}; trPick=false; toast(T.length+' tree'+(T.length===1?'':'s')+' updated ✅'); render();
+}
+function delTreesBulk(){
+  const T=(S.trees||[]).filter(t=>trSel[t.id]); if(!T.length) return;
+  if(!confirm('Remove '+T.length+' trees ('+packCodes(T).slice(0,80)+') from the list? Their diary entries stay. If they died, set Health to Dead instead.')) return;
+  const ids={}; T.forEach(t=>{ ids[t.id]=1; killRec(t.id); });
+  S.trees=S.trees.filter(t=>!ids[t.id]); save(); shut(); trSel={}; trPick=false; toast(T.length+' removed'); render();
+}
+/* a block's name, changed everywhere it is used */
+function mBlockRename(b){
+  if(!isAdmin()){ toast('Only the owner can rename a block'); return; }
+  const none=b==='No block', n=(S.trees||[]).filter(t=>(t.block||'No block')===b).length;
+  openSheet(head(none?'Give these trees a block':'Rename '+esc(b),n+' tree'+(n===1?'':'s'))+`
+    <label>${none?'Block / plot':'New name'}</label><input id="bNew" list="dlBn" value="${none?'':esc(b)}" placeholder="e.g. Block A">${dl_('dlBn',blocksAll())}
+    <div class="hint">${none?'The trees with no block get this one.':'The trees, past diary entries and routines for this block all take the new name. Typing the name of another block joins the two.'}</div>
+    <button class="b o w" style="margin-top:14px" onclick="saveBlockRename(${esc(JSON.stringify(b))})">Save</button>`);
+}
+function saveBlockRename(b){
+  const nw=val('bNew').replace(/\s+/g,' ').trim(); if(!nw){ toast('Type a name'); return; }
+  const none=b==='No block'; if(nw===b){ shut(); return; }
+  let n=0; (S.trees||[]).forEach(t=>{ if((t.block||'No block')===b){ t.block=nw; n++; } });
+  if(!none) [].concat(S.acts||[],S.plans||[]).forEach(a=>{ if(a.sc&&a.sc.t==='block'&&a.sc.b===b) a.sc.b=nw; });
+  if(trF.b===b) trF.b=nw;
+  save(); shut(); toast(n+' trees now in '+nw+' ✅'); render();
 }
 let T_=null;
 function mTree(id,pre){
@@ -4593,6 +4737,7 @@ function mTree(id,pre){
     <div class="two"><div><label>From (nursery / seller)</label><input id="tSrc" list="dlTs" value="${esc(T_.source)}">${dl_('dlTs',[...new Set((S.trees||[]).map(x=>x.source))])}</div>
       <div><label>Rootstock (optional)</label><input id="tStock" list="dlTr" value="${esc(T_.stock||'')}">${dl_('dlTr',['Rangpur lime','Jambheri (rough lemon)','Alemow','Trifoliate','Seedling'])}</div></div>
     <label>Note</label><input id="tNote" value="${esc(T_.note)}" placeholder="anything special about this tree">
+    ${t?'<div class="hint">Every detail can be changed here. A new number is carried into the diary entries and routines that named this tree.</div>':''}
     <button class="b o w" style="margin-top:14px" onclick="saveTree()">${t?'Save changes':'Add tree'}</button>
     ${t?`<button class="b gh w" style="margin-top:9px;color:var(--red)" onclick="delTree('${t.id}')">Remove from the list</button>`:''}`);
 }
@@ -4605,7 +4750,11 @@ function saveTree(){
     source:val('tSrc'),stock:val('tStock'),status:val('tSt'),note:val('tNote')};
   Object.keys(rec).forEach(k=>{ if(rec[k]==='') delete rec[k]; });
   if(T_.id){ const t=(S.trees||[]).find(x=>x.id===T_.id); if(!t){ toast('That tree was removed on another phone'); shut(); render(); return; }
-    ['variety','block','row','pos','planted','source','stock','note'].forEach(k=>delete t[k]); Object.assign(t,rec); }
+    /* a new number: entries that named this tree are rewritten to the new one */
+    const moved=tkey(t.code)!==tkey(code)?[].concat(S.acts||[],S.plans||[]).filter(a=>a.sc&&a.sc.t==='trees')
+      .map(a=>({a:a,ids:parseCodes(a.sc.codes).trees.map(x=>x.id)})).filter(x=>x.ids.indexOf(t.id)>=0):[];
+    ['variety','block','row','pos','planted','source','stock','note'].forEach(k=>delete t[k]); Object.assign(t,rec);
+    moved.forEach(x=>{ x.a.sc.codes=packCodes(x.ids.map(id=>(S.trees||[]).find(y=>y.id===id)).filter(Boolean)); }); }
   else S.trees.push(Object.assign({id:uid()},rec));
   save(); shut(); toast('Saved ✅'); dyV='trees'; render();
 }
@@ -4690,7 +4839,7 @@ async function treeFile(f){
     if(['xlsx','xls','xlsm','ods'].includes(ext)){ const X=await xlsxReady(); const wb=X.read(await f.arrayBuffer(),{type:'array',cellNF:true});
       sheets=wb.SheetNames.map(n=>sheetRows(X,wb.Sheets[n])); }
     else sheets=textSheets(await f.text(),f.name).filter(s=>!s.syn).map(s=>s.rows);
-    const H=[['code',/tree|^no\.?$|number|^code$|^id$|plant no/i],['crop',/crop|fruit|^type$|species/i],['variety',/variet/i],['block',/block|plot|field|area|section/i],
+    const H=[['stock',/rootstock/i],['kind',/^kind$/i],['code',/tree|^no\.?$|number|^code$|^id$|plant no/i],['crop',/crop|fruit|^type$|species/i],['variety',/variet/i],['block',/block|plot|field|area|section/i],
       ['row',/^row|line/i],['pos',/pos|place|column|^col/i],['planted',/plant(ed|ing)? ?(on|date)|^date|year/i],['source',/from|nursery|source|supplier/i],
       ['status',/status|health|condition/i],['note',/note|remark|comment/i]];
     let best=null;
@@ -4701,7 +4850,8 @@ async function treeFile(f){
     const idx=treeIdx(); let add=0, upd=0; const base=uid();
     best.rows.slice(best.h+1).forEach((r,i)=>{ const g=k=>best.m[k]===undefined?'':cellText(r[best.m[k]]).trim();
       const code=g('code').toUpperCase().replace(/\s+/g,''); if(!code) return;
-      const rec={}; ['crop','variety','block','row','pos','source','note'].forEach(k=>{ const v=g(k); if(v) rec[k]=v; });
+      const rec={}; ['crop','variety','block','row','pos','source','note','stock'].forEach(k=>{ const v=g(k); if(v) rec[k]=v; });
+      const kd=g('kind'); if(kd){ const x=TREE_KIND.find(y=>y.toLowerCase()===kd.toLowerCase()); if(x) rec.kind=x; }
       const pd=best.m.planted===undefined?null:dateBits(r[best.m.planted]); if(pd&&!pd.bad&&pd.y) rec.planted=pd.y+'-'+pad(pd.m,2)+'-'+pad(pd.d,2);
       const st=g('status'); if(st){ const s=TREE_ST.find(x=>x.toLowerCase()===st.toLowerCase()); if(s) rec.status=s; }
       const t=idx[tkey(code)];
