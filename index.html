@@ -964,7 +964,7 @@ async function mDiag(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
 
-const APP_BUILD='2026-12-23a';     /* shown in Admin, so you can tell which file a phone has */
+const APP_BUILD='2026-12-24a';     /* shown in Admin, so you can tell which file a phone has */
 
 /* ── the readable tabs fill themselves ──
    The Sheet rewrites its seven readable tabs at most once every 3 minutes,
@@ -3826,6 +3826,7 @@ const AG=[
    ['stake','Staking / bamboo support','qw','plants',{c:'Tools & equipment'}],
    ['harden','Hardening of saplings','q','plants',{}]]],
  ['feed','🧪','Manure & nutrition',[
+   ['fertapp','Fertilizer application','iqmw','kg',{i:'fert',m:'apply',c:'Fertilizer'}],
    ['fym','FYM / compost application','iqw','trolleys',{i:'manure',c:'Manure (FYM)'}],
    ['vermi','Vermicompost application','qw','kg',{c:'Manure (FYM)'}],
    ['basal','Fertilizer — basal dose','iqmw','kg',{i:'fert',m:'apply',c:'Fertilizer'}],
@@ -3930,9 +3931,10 @@ const AG=[
    ['wind','Strong wind / storm','v','',{}],
    ['cold','Cold wave / frost','vt','',{}],
    ['heatw','Heatwave','vt','',{}],
-   ['flood','Waterlogging / flood','v','',{}],
+   ['wlog','Waterlogging / flood','v','',{}],
    ['dry','Dry spell / water shortage','v','',{}],
-   ['obs','General note / observation','','',{}]]]
+   ['obs','General note / observation','','',{}]]],
+ ['Other work','📝','Other work',[]]
 ];
 const AGM={}, AIM={};
 AG.forEach(g=>{ AGM[g[0]]={k:g[0],ic:g[1],n:g[2]}; g[3].forEach(it=>{ AIM[it[0]]={k:it[0],n:it[1],f:it[2],u:it[3],x:it[4],g:g[0]}; }); });
@@ -4103,7 +4105,8 @@ function dyToday(){
     ${L.length?`${sumChips(daySum(L))}<div class="card pad0">${L.map(actRow).join('')}</div>`
       :`<div class="card"><div class="empty" style="padding:18px"><div class="em">📝</div><h3>Nothing logged ${isT?'yet today':'on this day'}</h3>
         <p>Tap one of the buttons above, or <b>＋ Log work</b>.</p></div></div>`}
-    <button class="b gh w" style="margin-top:4px" onclick="setDy('log')">See the whole diary ›</button>`;
+    <button class="b gh w" style="margin-top:4px" onclick="setDy('log')">See the whole diary ›</button>
+    <button class="b gh w" style="margin-top:8px" onclick="mDiaryImport()">⬆ Upload logs from a file</button>`;
 }
 function actRow(a){
   const bits=actBits(a);
@@ -4154,6 +4157,8 @@ function dyLog(){
   const byG={}; done.forEach(a=>{ byG[a.grp]=(byG[a.grp]||0)+1; });
   return `<div class="two" style="margin-bottom:12px"><button class="b o" onclick="mAct()">＋ Log work</button>
       <button class="b gh" onclick="dyTab=!dyTab;render()">${dyTab?'☰ As a list':'▦ As a table'}</button></div>
+    <button class="b g w" style="margin:-4px 0 12px" onclick="mDiaryImport()">⬆ Upload logs (Excel, CSV, text)</button>
+    ${diBatchesCard()}
     <div class="card"><h3>Find work</h3>
       <div class="two"><div><label>Month</label><select onchange="dyF.m=this.value;render()"><option value="">All months</option>
           ${months.map(m=>`<option value="${m}"${dyF.m===m?' selected':''}>${monthName(m)}</option>`).join('')}</select></div>
@@ -4236,7 +4241,7 @@ function mAct(id,pre){
   drawAct();
 }
 let A_follow='';
-const NOPLANT=['weather','people','machine','animal','compost'];
+const NOPLANT=['weather','people','machine','animal','compost','Other work'];
 const defScope=g=>NOPLANT.indexOf(g)>=0?{t:''}:lastScope();
 function lastScope(){ const L=(S.acts||[]); for(let i=L.length-1;i>=0&&i>L.length-30;i--){ const s=L[i].sc; if(s&&s.t&&s.t!=='trees') return {t:s.t,b:s.b,c:s.c}; } return {t:(S.trees||[]).length?'farm':''}; }
 function keepAct(){
@@ -4712,6 +4717,584 @@ function diaryHomeCard(){
       <div class="row" style="border:0;padding:0"><div class="av">📒</div><div class="m"><b>Farm diary</b><span>Log watering, spraying, labour and every tree's care</span></div><div class="e"><b>›</b></div></div></div>`;
   return `<div class="eb">Farm work</div><div class="g2"><div class="tile tap" onclick="dyV='today';go('diary')"><div class="ic g">📒</div><div class="v n">${done}</div><div class="l">Jobs logged today</div></div>
     <div class="tile tap" onclick="dyV='today';go('diary')"><div class="ic o">🔁</div>${n?`<span class="badge">${n} due</span>`:''}<div class="v n">${n}</div><div class="l">Jobs to do</div></div></div>`;
+}
+
+/* ═══════════════ 8d. DIARY UPLOAD — a book of farm work, read in one go ═══════════════
+   Excel, CSV, a text file or pasted lines. Every line is read for the date, the
+   work, where it was done and the details (hours, workers, material, dose, pest,
+   rain, money). Nothing is added until the owner has seen every line. */
+
+let DI=null;
+const DIMAP=KEY+'_diaryWords';
+const diMem=()=>{ try{ return JSON.parse(localStorage.getItem(DIMAP)||'{}')||{}; }catch(e){ return {}; } };
+const diRemember=(k,v)=>{ try{ const m=diMem(); m[k]=v; localStorage.setItem(DIMAP,JSON.stringify(m)); }catch(e){} };
+const DIF={date:'Date',act:'Work done',grp:'Kind of work',where:'Where (block / crop)',trees:'Tree numbers',hrs:'Hours',
+  wk:'Workers',inp:'Material',dose:'Dose',qty:'Quantity',unit:'Unit',meth:'Method',pest:'Pest / disease',sev:'How bad',
+  prod:'Produce',ani:'Animals',rain:'Rain (mm)',cost:'Money paid',by:'Done by',part:'Time of day',st:'Status',next:'Follow up on',note:'Note'};
+const DIK=Object.keys(DIF);
+const DIH=[
+  ['next',/follow/i],
+  ['part',/time of day|shift|session|^time$/i],
+  ['st',/^status$/i],
+  ['date',/date|^day$|^dt\.?$|तारीख|dinank/i],
+  ['grp',/kind of work|work type|type of work|^type$|categor|^group$|^kind$/i],
+  ['by',/done by|by whom|entered by|^person|staff|supervisor|^name$|^by$|in-?charge|^worker name/i],
+  ['trees',/tree\s*(no|number|code)|plant\s*(no|number)|^trees$/i],
+  ['where',/where|block|plot|field|area|location|section|^crop$|^place$/i],
+  ['rain',/rain/i],
+  ['cost',/cost|amount|money|paid|spent|expense|kharch|₹|\brs\b|rupees/i],
+  ['wk',/workers?|labou?r(ers)?|^men$|persons|people|majdoor|mazdoor|head ?count/i],
+  ['hrs',/hours?|hrs|duration/i],
+  ['dose',/dose|dosage|ml\/l|per litre|strength/i],
+  ['inp',/material|input|chemical|fertili[sz]er|pesticide|product used|medicine|dawai|khad|item used/i],
+  ['qty',/qty|quantity|how much|volume|weight/i],
+  ['unit',/^unit|uom/i],
+  ['meth',/method|how done|applied by/i],
+  ['pest',/pest|disease|insect|problem|infest/i],
+  ['sev',/severity|how bad|intensity/i],
+  ['prod',/produce|harvested|yield/i],
+  ['ani',/animal|cattle|livestock/i],
+  ['note',/note|remark|comment|observation/i],
+  ['act',/activit|work|task|job|operation|particular|description|what was done|kaam|काम|^done$|^entry$|^details$/i]
+];
+
+/* ---------- reading words ---------- */
+const DI_ALIAS={urea:'Urea',dap:'DAP',mop:'MOP (Potash)',potash:'MOP (Potash)',ssp:'SSP (Single super phosphate)',imida:'Imidacloprid',
+  coc:'Copper oxychloride',copper:'Copper oxychloride',bordeaux:'Bordeaux mixture',neem:'Neem oil',ga3:'GA3 (Gibberellic acid)',
+  naa:'NAA (Planofix)',planofix:'NAA (Planofix)',cultar:'Paclobutrazol (Cultar)',glyphosate:'Glyphosate',paraquat:'Glufosinate ammonium',
+  jivamrut:'Jeevamrut',jeevamrut:'Jeevamrut',jiwamrut:'Jeevamrut',ghanjeevamrut:'Ghanjeevamrut',fym:'FYM (cow dung manure)',shenkhat:'FYM (cow dung manure)',
+  vermicompost:'Vermicompost',diesel:'Diesel',petrol:'Petrol',boron:'Borax / Boron 20%',zinc:'Zinc sulphate'};
+const DI_PEST={psylla:'Citrus psylla','leaf miner':'Leaf miner',leafminer:'Leaf miner',aphid:'Aphids',thrip:'Thrips',mite:'Mites',mealy:'Mealybug',
+  'white fly':'Whitefly',whitefly:'Whitefly',scale:'Scale insects','fruit fly':'Fruit fly','fruit sucking':'Fruit sucking moth','bark eater':'Bark eater caterpillar',
+  termite:'Termites','stem borer':'Stem borer','shoot borer':'Shoot borer','fruit borer':'Fruit borer',hopper:'Mango hopper',armyworm:'Fall armyworm',
+  nematode:'Nematodes',snail:'Snails / slugs',gummosis:'Gummosis / Phytophthora',phytophthora:'Gummosis / Phytophthora','root rot':'Root rot',
+  canker:'Citrus canker',greening:'Citrus greening (HLB)',hlb:'Citrus greening (HLB)',tristeza:'Tristeza','die back':'Die-back',dieback:'Die-back',
+  'powdery mildew':'Powdery mildew','downy mildew':'Downy mildew',anthracnose:'Anthracnose','sooty mould':'Sooty mould','leaf spot':'Leaf spot',
+  wilt:'Wilt',blight:'Blight',mosaic:'Mosaic virus','fruit drop':'Fruit drop',cracking:'Fruit cracking',monkey:'Monkeys',nilgai:'Nilgai / wild boar',boar:'Nilgai / wild boar'};
+const diLow=s=>String(s||'').toLowerCase();
+const diWord=(t,w)=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)','i').test(t);
+let DI_MATS=null;
+function matsIdx(){ if(DI_MATS) return DI_MATS;
+  const m={}; Object.keys(INPUTS).forEach(g=>INPUTS[g].forEach(n=>{ const k=diLow(n).replace(/\s*\(.*\)$/,'').trim(); if(k.length>2) m[k]={n:n,g:g}; }));
+  Object.keys(DI_ALIAS).forEach(a=>{ const n=DI_ALIAS[a]; let g=''; Object.keys(INPUTS).some(x=>INPUTS[x].includes(n)&&(g=x)); m[a]={n:n,g:g}; });
+  return (DI_MATS=Object.keys(m).sort((a,b)=>b.length-a.length).map(k=>({k:k,n:m[k].n,g:m[k].g}))); }
+function matOf(t){ t=diLow(t); for(const x of matsIdx()) if(diWord(t,x.k)) return x; return null; }
+function pestOf(t){ t=diLow(t);
+  for(const p of PESTS){ const k=diLow(p).replace(/\s*[\/(].*$/,'').trim(); if(k.length>3&&diWord(t,k)) return p; }
+  for(const a of Object.keys(DI_PEST).sort((x,y)=>y.length-x.length)) if(t.indexOf(a)>=0) return DI_PEST[a];
+  return ''; }
+const inG=(m,g)=>m&&m.g===g;
+function sprayKind(t,m){
+  if(/weedicid|herbicid|tannashak|glyphos|paraquat|glufos|2,4-d|\bweeds?\b/.test(t)||inG(m,'herb')) return 'herbspray';
+  if(inG(m,'fung')||/fungicid|bordeaux|copper|mancozeb|carbendazim|blight|canker|mildew|\brot\b|anthracnose|gummosis|scab/.test(t)) return 'fungspray';
+  if(inG(m,'pgr')||/\bga3|\bnaa\b|planofix|gibber/.test(t)) return 'pgr';
+  if(inG(m,'fert')||/19:19:19|foliar|nutrient|micronut|\bzinc|boron|npk|0:52:34|13:0:45|12:61:0|calcium nitrate/.test(t)) return 'foliar';
+  if(inG(m,'bio')||/neem|organic|dashparni|agniastra|neemastra|brahmastra|cow urine|gomutra|buttermilk|jeevamrut|jivamrut/.test(t)) return 'orgspray';
+  return 'inspray'; }
+function fertKind(t){
+  if(/drip|fertigation|venturi/.test(t)) return 'fertig';
+  if(/basal/.test(t)) return 'basal'; if(/top ?dress/.test(t)) return 'topd'; return 'fertapp'; }
+/* the order matters: the more particular a rule, the earlier it comes */
+const DI_RX=[
+  [/load ?shedding|power cut|light (gone|went|cut)|bijli (gayi|nahi)/,'power'],
+  [/\b(bought|purchased?|kharedi|खरेदी)\b/,'buy'],
+  [/\b(attendance|hajri|haziri|हजेरी)\b/,'attend'],
+  [/salary|pagar|पगार/,'salary'],
+  [/\b(theka|contract|ukta|उक्ता)\b/,'contract'],
+  [/(motor|pump|starter).{0,12}(repair|rewind|fix)|(repair|rewind|fix).{0,12}(motor|pump|starter)/,'mrepair'],
+  [/(pipe|pipeline|lateral|drip line).{0,15}(repair|fix|leak)|\bleak/,'leak'],
+  [/filter/,'filter'],
+  [/flush/,'flush'],
+  [/\bacid|chlorin/,'acid'],
+  [/fertigation|venturi|through drip|drip.{0,18}(urea|fertili|npk|19:19|potash|13:0:45|12:61|0:52|calcium nitrate)/,'fertig'],
+  [/(jeevamrut|jivamrut|jiwamrut|panchagavya|decomposer).{0,20}drip|drip.{0,20}(jeevamrut|jivamrut|jiwamrut|panchagavya|decomposer)/,'bioirr'],
+  [/(jeevamrut|jivamrut|ghanjeev).{0,15}(prepar|made|banav|tayar)|(prepar|made|banav).{0,15}(jeevamrut|jivamrut|ghanjeev)/,'jprep'],
+  [/vermiwash/,'vwash'],
+  [/spray|fawarni|फवारणी|insecticid|fungicid|weedicid|herbicid|pesticid/,sprayKind],
+  [/drench/,'drench'],
+  [/bordeaux paste|\bpaste\b|trunk paint|lime ?wash|white ?wash|\bchuna\b/,'paste'],
+  [/\btraps?\b/,'traps'],
+  [/rodent|\brats?\b|undir|उंदीर/,'rodent'],
+  [/disease check/,'dscout'],
+  [/scout|pest (check|inspection|monitor)|inspection|monitoring/,'scout'],
+  [/\b(guard|guarding|watchman|chowkidar|rakhwal)/,'guard'],
+  [/fallen fruit|infected (parts|fruit|branch)|sanitation/,'sanit'],
+  [/sprinkler/,'sprk'],
+  [/flood irrig|flood water|basin irrig|\bpaat\b|पाट/,'flood'],
+  [/hand water|pipe water|bucket/,'handw'],
+  [/tank clean/,'tankc'],
+  [/tank (fill|filled)|farm pond|shet ?tale/,'tank'],
+  [/borewell|well (level|water)|water level/,'well'],
+  [/drip|irrigat|watering|watered|\bpani\b|पाणी|पानी/,'drip'],
+  [/\bmotor\b|\bpump\b/,'pump'],
+  [/plough|plow|nangar|नांगर/,'plough'],
+  [/rotavat|harrow|cultivat|wakhar|vakhar|वखर|tiller/,'harrow'],
+  [/levell?ing/,'level'],
+  [/\bbeds?\b|ridges?|furrows?|\bsari\b|सरी/,'beds'],
+  [/pits? fill|fill(ed|ing)? pits?/,'pitfill'],
+  [/\bpits?\b|khadde|खड्डे/,'pits'],
+  [/\bbasins?\b|\brings?\b|\baale\b|आळे/,'basin'],
+  [/mulch/,'mulch'],
+  [/\bdrain|trench/,'drain'],
+  [/gypsum|dolomite|agricultural lime|\blime (applied|application|spread)/,'gypsum'],
+  [/green manure|sunhemp|dhaincha/,'greenm'],
+  [/soil (test|sample)|mati parikshan/,'soiltest'],
+  [/leaf (test|sample)|petiole/,'leaftest'],
+  [/(soil|leaf|test) report/,'report'],
+  [/seed treat|beejamrut/,'seedtr'],
+  [/nursery|\btrays?\b/,'nursery'],
+  [/transplant|ropan|रोपण/,'transpl'],
+  [/gap ?fill|replant|replac(ed|ing) (dead|plants|trees)/,'gapfill'],
+  [/graft|budding/,'graft'],
+  [/\bstak(e|ed|ing)|bamboo stick/,'stake'],
+  [/harden/,'harden'],
+  [/saplings?|new plants|planting|plantation|lagwad|लागवड/,'plantnew'],
+  [/\bsow|perni|पेरणी|\bseeding\b/,'sow'],
+  [/vermi ?compost (bed|filled)/,'vbed'],
+  [/vermi ?compost (harvest|collect|taken)/,'vharv'],
+  [/compost (turn|pit)|turn(ed|ing)? compost/,'cturn'],
+  [/dung collect|shen gola/,'dung'],
+  [/vermi ?compost/,'vermi'],
+  [/\bfym\b|shenkhat|शेणखत|cow ?dung|gobar|manure|compost/,'fym'],
+  [/micronut|\bzinc|boron|ferrous|\biron\b|manganese|magnesium/,'micro'],
+  [/\bpsb\b|\bksb\b|azoto|trichoderma|pseudomonas|bio ?fert|consortia|mycorrhiza|\bvam\b/,'biofert'],
+  [/jeevamrut|jivamrut|jiwamrut|ghanjeev/,'jeev'],
+  [/panchagavya|dashparni/,'panch'],
+  [/\bga3|gibberel|\bnaa\b|planofix|paclobutrazol|cultar|ethrel|cycocel/,'pgr'],
+  [/fertili[sz]er|\burea\b|\bdap\b|potash|\bmop\b|\bssp\b|10:26:26|12:32:16|15:15:15|19:19:19|20:20:0|\bnpk\b|\bkhad\b|खत|calcium nitrate|ammonium sulphate|neem cake|bone meal/,t=>fertKind(t)],
+  [/stress releas|first irrigation after/,'release'],
+  [/prun|chhatni|छाटणी|chatni|branch cut/,'prune'],
+  [/training|shaping/,'train'],
+  [/sucker|water shoot/,'sucker'],
+  [/dead ?wood|dry branch|die.?back/,'deadw'],
+  [/bahar|ambia|\bmrig|hasta/,'bahar'],
+  [/water stress|\bstress\b|\btaan\b|ताण/,'stress'],
+  [/flower thin|deblossom/,'flthin'],
+  [/fruit thin|thinning/,'frthin'],
+  [/bagging|\bbags? (on|put)/,'bag'],
+  [/\bprop(s|ping|ped)?\b|tekan|टेकण/,'prop'],
+  [/health check|tree check/,'health'],
+  [/flowering|flowers? (seen|started|came)|फुल/,'flower'],
+  [/fruit set/,'fset'],
+  [/fruit (drop|fall)|\bgal\b|गळ/,'fdrop'],
+  [/brush ?cutter|grass cutter|machine weed/,'mweed'],
+  [/\bhoe|interculture|daura|dawra|डवरा|kolpa/,'hoe'],
+  [/earth(ing)? up|bharni/,'earth'],
+  [/weed|nindani|निंदणी|khurpi|grass cut|gavat|गवत/,'hweed'],
+  [/fenc|kumpan|कुंपण/,'fence'],
+  [/\bbund|path repair|road repair/,'bund'],
+  [/shed clean|gotha|गोठा/,'shed'],
+  [/clean|safai|सफाई/,'clean'],
+  [/grading|sorting|\bgrade|\bsort/,'grade'],
+  [/\bwash/,'washp'],
+  [/packing|\bpack(ed)?\b|crates?|cartons?/,'pack'],
+  [/dispatch|\bloading\b|\bloaded\b|sent to|send to|mandi|market yard|truck|tempo/,'dispatch'],
+  [/bhav|market rate|rate check|price check/,'rate'],
+  [/cold storage|storage/,'store'],
+  [/wastage|rejected|damaged fruit/,'waste'],
+  [/harvest|picking|picked|plucking|todani|तोडणी|tudai/,'harv'],
+  [/\bmilk|dudh|दूध/,'milk'],
+  [/vaccin|lasikaran|लसीकरण/,'vacc'],
+  [/deworm|jantnashak/,'deworm'],
+  [/\bvet\b|veterinar|pashu ?vaidya/,'vet'],
+  [/insemination|in heat|heat (seen|detect)/,'heat'],
+  [/calv/,'calving'],
+  [/graz|charai|चराई/,'graze'],
+  [/dry fodder|kadba|bhusa|straw|concentrate|\bpend\b|cattle feed/,'feedd'],
+  [/fodder|\bchara\b|चारा|napier|green feed/,'feedg'],
+  [/water(ing)? (animals|cattle|cows)/,'watera'],
+  [/biogas|slurry/,'biogas'],
+  [/tractor/,'tractor'],
+  [/diesel|petrol|\bfuel|engine oil|grease/,'fuel'],
+  [/servic/,'service'],
+  [/electricity bill|light bill|mseb|mahavitaran/,'bill'],
+  [/electric|wiring|starter|\bfuse\b|transformer/,'elec'],
+  [/solar/,'solar'],
+  [/shed repair|building|construction|store ?room|godown|roof/,'build'],
+  [/\bkvk\b|agri officer|krishi sahayak|expert|agronomist|consultant|officer/,'expert'],
+  [/training|\bdemo|shibir|meeting/,'training'],
+  [/scheme|subsidy|insurance|pm ?kisan|anudan|अनुदान/,'scheme'],
+  [/visitor|guest|pahune/,'visitor'],
+  [/labou?r|workers?|mazdoor|majdoor|मजूर/,'attend'],
+  [/unseasonal|avkali|अवकाळी/,'urain'],
+  [/hail|गारपीट/,'hail'],
+  [/storm|strong wind|vadal|वादळ/,'wind'],
+  [/frost|cold wave|thandi|थंडी/,'cold'],
+  [/heat ?wave|\bloo\b/,'heatw'],
+  [/waterlog|flood(ing|ed)?\b/,'wlog'],
+  [/dry spell|water shortage|no water|drought/,'dry'],
+  [/temperature|\btemp\b/,'temp'],
+  [/\brain|paus|पाऊस|baarish|barish|showers?/,'rain'],
+  [/observ|noticed|\bseen\b|\bnote\b/,'obs']
+];
+function diGuess(text,m){
+  const t=diLow(text).replace(/\s+/g,' ').trim(); if(!t) return '';
+  for(const k in AIM){ const n=diLow(AIM[k].n); if(t===n||t===n.replace(/\s*\(.*\)$/,'')) return k; }
+  for(const [rx,k] of DI_RX) if(rx.test(t)) return typeof k==='function'?k(t,m):k;
+  return '';
+}
+function grpOf(t){ t=diLow(t).trim(); if(!t) return '';
+  for(const g of AG){ const n=diLow(g[2]); if(t===n||t===g[0].toLowerCase()||n.split(/[ ,&]+/)[0]===t.split(/[ ,&]+/)[0]) return g[0]; }
+  const R=[[/water|irrig/,'water'],[/land|soil/,'land'],[/sow|plant|nursery/,'plant'],[/manure|nutri|fertil/,'feed'],[/protect|spray|pest/,'protect'],
+    [/canopy|prun|tree care/,'care'],[/weed|upkeep/,'weed'],[/harvest|sell/,'harvest'],[/livestock|dairy|animal|cattle/,'animal'],
+    [/compost/,'compost'],[/machine|power|building/,'machine'],[/labou?r|people/,'people'],[/weather|observ/,'weather']];
+  for(const [rx,g] of R) if(rx.test(t)) return g; return ''; }
+const unitNorm=u=>{ u=diLow(u);
+  return /^(kg|kgs)$/.test(u)?'kg':/^(g|gm|grams?)$/.test(u)?'g':/^(quintals?|qtl)$/.test(u)?'quintal':/^(tonnes?|tons?)$/.test(u)?'tonnes'
+   :/^(litres?|liters?|ltrs?|l)$/.test(u)?'litres':u==='ml'?'ml':/^bags?$/.test(u)?'bags':/^trolleys?$/.test(u)?'trolleys':/^crates?$/.test(u)?'crates'
+   :/^(box|boxes)$/.test(u)?'boxes':u==='dozen'?'dozen':/^(pieces?|pcs)$/.test(u)?'pieces':/^(tanks?)$/.test(u)?'tanks (pumps)':/^trips?$/.test(u)?'tractor trips':u; };
+const diNum=v=>{ if(v==null||v==='') return ''; if(typeof v==='number') return isFinite(v)?R(v):'';
+  const m=String(v).replace(/,/g,'').match(/-?\d+(?:\.\d+)?/); return m?R(+m[0]):''; };
+const partOf=t=>{ t=diLow(t); return /early/.test(t)?'Early morning':/morn|sakal|सकाळ/.test(t)?'Morning':/after|dupar|दुपार/.test(t)?'Afternoon'
+  :/even|sandhya|sham|संध्या/.test(t)?'Evening':/night|ratr|रात्र/.test(t)?'Night':''; };
+const sevOf=t=>{ t=diLow(t); return !t?'':/severe|very high|very bad/.test(t)?'Severe':/high|heavy|bad/.test(t)?'High':/med|moderate/.test(t)?'Medium'
+  :/low|light|minor|less/.test(t)?'Low':/none|not seen|nil|^no$/.test(t)?'Not seen':''; };
+/* details written inside a line of words */
+function diPull(text){
+  let s=' '+String(text||'')+' '; const o={};
+  const take=(rx,fn)=>{ const m=s.match(rx); if(m){ fn(m); s=s.replace(m[0],' '); } };
+  take(/(?:₹|\brs\.?|\binr)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:\/-|rs\b|rupees)/i,m=>o.cost=diNum(m[1]||m[2]));
+  take(/\d+(?:\.\d+)?\s*(?:ml|g|gm|gram)s?\s*(?:\/|per)\s*(?:l\b|ltr|litre|liter)/i,m=>o.dose=m[0].trim());
+  take(/(\d+)\s*(?:workers?|labou?r(?:ers)?|mazdoor|majdoor|men|women|ladies|people|persons|मजूर)\b/i,m=>o.wk=+m[1]);
+  take(/(\d+(?:\.\d+)?)\s*(?:hrs?|hours?|tas|तास)\b/i,m=>o.hrs=+m[1]);
+  take(/(\d+(?:\.\d+)?)\s*mm\b/i,m=>o.rain=+m[1]);
+  take(/(\d+(?:\.\d+)?)\s*(?:°\s*c?|deg(?:rees?)?\b)/i,m=>o.tmax=+m[1]);
+  take(/(\d+(?:\.\d+)?)\s*(kgs?|g|gm|grams?|quintals?|qtl|tonnes?|tons?|litres?|liters?|ltrs?|l|ml|bags?|trolleys?|crates?|box|boxes|dozen|pieces?|pcs|plants|saplings|trees|pits|traps|tanks?|trips?)\b/i,
+    m=>{ o.qty=+m[1]; o.unit=unitNorm(m[2]); });
+  o.part=partOf(s);
+  return o;
+}
+/* where: "Block A", "Plot 2", "O-001 to O-050", "whole farm", a crop on the tree list */
+function scopeOf(w,text,dflt){
+  const raw=String(w||'').trim(), t=diLow(raw||text||'');
+  if(/whole farm|entire farm|all (trees|blocks|plots)|sabh|सर्व/.test(t)) return {t:'farm'};
+  const tryCodes=s=>{ if(!(S.trees||[]).length) return null;
+    const toks=String(s||'').match(/\b[a-z]{0,3}[-\/]?\d{1,4}(?:\s*(?:to|–|-)\s*[a-z]{0,3}[-\/]?\d{1,4})?\b/gi); if(!toks) return null;
+    const ok=toks.filter(x=>/[a-z]/i.test(x)&&parseCodes(x).trees.length); if(!ok.length) return null;
+    const p=parseCodes(ok.join(', ')); return p.trees.length?{t:'trees',codes:packCodes(p.trees)}:null; };
+  if(raw){ const c=tryCodes(raw); if(c&&!parseCodes(raw).miss.length) return c; }
+  const B=blocksAll(), C=cropsAll();
+  const hitB=s=>B.find(b=>diLow(b)===diLow(s).trim())||B.find(b=>diWord(diLow(s),diLow(b)));
+  const hitC=s=>{ s=diLow(s).replace(/^all\s+/,''); return C.find(c=>diLow(c)===s.trim())||C.find(c=>{ const f=diLow(c).split(/[\s(]+/)[0]; return f.length>3&&diWord(s,f); }); };
+  if(raw){ const b=hitB(raw); if(b) return {t:'block',b:b}; const c=hitC(raw); if(c) return {t:'crop',c:c};
+    const cc=tryCodes(raw); if(cc) return cc;
+    /* tree numbers not on the tree list yet: kept as written */
+    if(/^[a-z]{0,3}[-\/]?\d{1,4}\b/i.test(raw)&&!/[a-z]{4,}/i.test(raw)) return {t:'trees',codes:raw};
+    return {t:'block',b:raw.replace(/\s+/g,' ').slice(0,40)}; }
+  const cc=tryCodes(text); if(cc) return cc;
+  const b=hitB(text); if(b) return {t:'block',b:b};
+  const bm=String(text||'').match(/\b(block|plot|field|bagh)\s*[-#:]?\s*([a-z0-9]{1,3})\b/i);
+  if(bm) return {t:'block',b:bm[1][0].toUpperCase()+bm[1].slice(1).toLowerCase()+' '+bm[2].toUpperCase()};
+  const c=hitC(text); if(c) return {t:'crop',c:c};
+  return dflt;
+}
+function personOf(t){ t=diLow(t).trim(); if(!t) return null;
+  return S.sellers.find(x=>diLow(x.name)===t)||S.sellers.find(x=>diLow(x.name).split(' ')[0]===t.split(' ')[0])||null; }
+
+/* ---------- files ---------- */
+function diLineRows(t){
+  const out=[['Date','Work done']]; let cur=null;
+  String(t||'').split(/\r?\n/).forEach(l=>{
+    let s=l.trim(); if(!s) return; s=s.replace(/^[•*\-–]+\s*/,'');
+    if(/^(grand\s*)?total\b/i.test(s)) return;
+    const dm=s.match(DATE_IN);
+    if(dm){ const rest=(s.slice(0,dm.index)+' '+s.slice(dm.index+dm[0].length)).replace(/^[\s,:\-–—|.]+|[\s,:\-–—|]+$/g,'')
+        .replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s*/i,'').replace(/^[\s,:\-–—|.]+/,'').trim();
+      cur=dm[0]; if(!rest) return; out.push([dm[0],rest]); return; }
+    out.push([cur,s]); });
+  return out;
+}
+function diTextSheets(t,name){
+  t=String(t||'').replace(/^\ufeff/,''); const out=[];
+  ['\t',',',';','|'].forEach(d=>{ if(t.indexOf(d)<0) return;
+    let rows=splitDelim(t,d);
+    /* FarmBook's own all-in-one CSV: only the FARM DIARY section */
+    const one=r=>r.filter(x=>x!=null).length===1;
+    const at=rows.findIndex(r=>one(r)&&/^farm diary$/i.test(String(r[0]||'')));
+    if(at>=0){ rows=rows.slice(at+1); const end=rows.findIndex(r=>one(r)&&/^[A-Z][A-Z &]{3,}$/.test(String(r[0]||''))); if(end>0) rows=rows.slice(0,end); }
+    if(rows.some(r=>r.length>=2)) out.push({name:name,rows:rows,alt:true}); });
+  out.push({name:name,rows:diLineRows(t),alt:true,syn:true});
+  return out;
+}
+function diDetect(rows){
+  let head=-1, map={};
+  for(let i=0;i<Math.min(rows.length,40);i++){ const m={};
+    (rows[i]||[]).forEach((c,j)=>{ const h=cellText(c).trim(); if(!h||h.length>60||/^(sr\.?|s\.?)\s*no|serial|^#$/i.test(h)) return;
+      for(const [k,rx] of DIH){ if(m[k]===undefined&&rx.test(h)){ m[k]=j; break; } } });
+    if(m.date!==undefined&&(m.act!==undefined||m.note!==undefined||m.grp!==undefined)){ head=i; map=m; break; } }
+  if(head<0){ const g=guessCols(rows); if(g.date!==undefined) map.date=g.date; if(g.what!==undefined) map.act=g.what; }
+  const full={}; DIK.forEach(k=>full[k]=map[k]===undefined?-1:map[k]);
+  if(full.act<0&&full.note>=0){ full.act=full.note; full.note=-1; }
+  let score=0;
+  for(let i=head+1;i<rows.length;i++){ const r=rows[i]||[]; const d=full.date>=0?dateBits(r[full.date]):null;
+    if(full.act>=0&&cellText(r[full.act]).trim()&&(!d||!d.bad)) score++; }
+  return {head:head,map:full,score:score};
+}
+function mDiaryImport(){ DI={stage:'pick',msg:'',txt:''}; drawDiImport(); }
+async function diFile(f){
+  if(!f) return;
+  const name=f.name||'file', ext=(name.split('.').pop()||'').toLowerCase(), say=t=>{ if($('diMsg')) $('diMsg').textContent=t; };
+  say('Reading '+name+'…');
+  try{ let sheets;
+    if(['xlsx','xls','xlsm','xlsb','ods'].includes(ext)){ const X=await xlsxReady();
+      const wb=X.read(await f.arrayBuffer(),{type:'array',cellNF:true,cellDates:false});
+      sheets=wb.SheetNames.map(n=>({name:n,rows:sheetRows(X,wb.Sheets[n])})); }
+    else if(ext==='pdf'||/pdf/.test(f.type||'')) throw new Error('pdf');
+    else if(ext==='json'){ const d=JSON.parse(await f.text()), L=Array.isArray(d)?d:(d&&Array.isArray(d.acts)?d.acts:null);
+      if(!L) throw new Error('json'); sheets=[{name:name,rows:[actCols()].concat(L.filter(a=>a&&a.date).map(actVals))}]; }
+    else sheets=diTextSheets(await f.text(),name);
+    diStart(name,sheets);
+  }catch(e){ const m=e&&e.message;
+    DI.msg=m==='xlsx-unavailable'?'Reading Excel needs internet the first time. Connect and try again, or save it as CSV.'
+      :m==='pdf'?'A PDF cannot be read here. Open it in Excel or Google Sheets, save as Excel or CSV, and upload that.'
+      :m==='json'?'That file has no diary in it.':'Could not read that file. Try saving it as Excel, CSV or plain text.';
+    say(DI.msg); toast('Could not read that file'); }
+}
+function diPaste(){ const t=$('diTxt')?$('diTxt').value:''; DI.txt=t;
+  if(!t.trim()){ toast('Paste some lines first'); return; } diStart('Pasted lines',diTextSheets(t,'Pasted lines')); }
+function diStart(name,sheets){
+  const c=sheets.map(s=>Object.assign({},s,{det:diDetect(s.rows)}));
+  const rank=s=>s.det.score>0?((s.det.head>=0&&!s.syn)?2e6:(s.syn?1e6:0))+s.det.score:0;
+  let best=0; c.forEach((s,i)=>{ if(rank(s)>rank(c[best])) best=i; });
+  DI={stage:'review',name:name,sheets:c,si:best,by:'',where:'farm',toSpend:true,hideDup:true,kmap:diMem(),msg:''};
+  diUse(best);
+}
+function diUse(si){ diKeep(); DI.si=si; const s=DI.sheets[si]; DI.head=s.det.head; DI.map=Object.assign({},s.det.map); diBuild(); drawDiImport(true); }
+function diBuild(){
+  const s=DI.sheets[DI.si], rows=s.rows, M=DI.map, g=(r,k)=>M[k]>=0?r[M[k]]:null, tx=(r,k)=>cellText(g(r,k)).trim();
+  let a12=false,b12=false;
+  for(let i=DI.head+1;i<rows.length;i++){ const c=g(rows[i]||[],'date'); if(typeof c==='string'){ const m=c.trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]/);
+    if(m){ if(+m[1]>12) a12=true; if(+m[2]>12) b12=true; } } }
+  const dmy=!(!a12&&b12), out=[], sk={empty:0,total:0}; let carry=null;
+  for(let i=DI.head+1;i<rows.length;i++){
+    const r=rows[i]||[]; if(!r.some(c=>cellText(c).trim()!=='')){ continue; }
+    let draw=tx(r,'date'); const text=tx(r,'act');
+    if(/^(grand\s*)?total\b|^sub[\s-]*total/i.test(text||draw)){ sk.total++; continue; }
+    const rain=diNum(g(r,'rain'));
+    if(!text&&!tx(r,'grp')&&!(rain>0)){ if(draw) carry={c:g(r,'date'),raw:draw}; sk.empty++; continue; }   /* a date on its own line heads the day */
+    let dc=g(r,'date'), carried=false;
+    if(!draw&&carry){ dc=carry.c; draw=carry.raw; carried=true; } else if(draw) carry={c:dc,raw:draw};
+    let qraw=tx(r,'qty'), dose=tx(r,'dose'), unit=tx(r,'unit'), qty=diNum(g(r,'qty'));
+    if(/per\s*(l\b|ltr|lit)|\/\s*l\b|ml\/l|g\/l/i.test(qraw)){ if(!dose) dose=qraw; qty=''; }
+    else if(!unit){ const um=qraw.match(/\d\s*([a-z][a-z ()]*)$/i); if(um) unit=unitNorm(um[1].trim()); }
+    out.push({n:i+1,db:dateBits(dc,dmy),raw:draw,carried:carried,text:text,grp0:tx(r,'grp'),where0:tx(r,'where'),trees0:tx(r,'trees'),
+      hrs:diNum(g(r,'hrs')),wk:diNum(g(r,'wk')),inp:tx(r,'inp'),dose:dose,qty:qty,unit:unit,meth:tx(r,'meth'),
+      pest:tx(r,'pest'),sev0:tx(r,'sev'),prod:tx(r,'prod'),ani:tx(r,'ani'),rain:rain,cost:diNum(g(r,'cost')),by0:tx(r,'by'),
+      part0:tx(r,'part'),st0:tx(r,'st'),next0:g(r,'next'),note0:tx(r,'note')});
+  }
+  DI.skip=sk;
+  impDates(out); diRead(out); diDups(out);
+  DI.rows=out;
+}
+/* turn each line's words into a diary entry */
+function diRead(L){
+  const dflt=DI.where==='farm'?{t:'farm'}:{t:''};
+  L.forEach(r=>{
+    const p=diPull(r.text), mat=matOf(r.inp||r.text);
+    r.k0=diGuess(r.text,mat)||(r.rain>0?'rain':'')||'x';
+    if(r.k0==='x'&&!r.text&&r.grp0) r.k0='x';
+    const lk='t:'+diLow(r.text).replace(/\s+/g,' ').trim();
+    const key=r.k0==='x'?lk:'k:'+r.k0;
+    r.lab=key; const k=r.kSet?r.kSel:(DI.kmap[key]||r.k0);
+    r.k=k; const it=AIM[k];
+    r.grp=it?it.g:(grpOf(r.grp0)||'Other work');
+    r.name=it?it.n:(r.text||r.grp0||'Work').replace(/\s+/g,' ').slice(0,80);
+    /* the details: a column wins over words found in the line */
+    r.h=r.hrs!==''?r.hrs:(p.hrs||''); r.w=r.wk!==''?r.wk:(p.wk||''); r.c=r.cost!==''?r.cost:(p.cost||'');
+    r.q=r.qty!==''?r.qty:(p.qty||''); r.u=r.unit||(r.qty!==''?'':p.unit||'')||(it&&r.q!==''?it.u:'');
+    r.m=r.inp||(mat&&it&&/i/.test(it.f)?mat.n:''); r.d=r.dose||p.dose||'';
+    const words=r.text+' '+r.note0;
+    r.ps=r.pest||(it&&/p/.test(it.f)?pestOf(words):'')||''; r.sv=sevOf(r.sev0);
+    r.rn=r.rain!==''?r.rain:(p.rain||''); r.tx=p.tmax||'';
+    r.pt=partOf(r.part0)||p.part||'';
+    r.pr=r.prod||(k==='harv'||k==='grade'||k==='waste'||k==='store'?((S.products.find(x=>diWord(diLow(r.text),diLow(x.name).split(' ').pop()))||{}).name||''):'');
+    const noPlant=NOPLANT.indexOf(r.grp)>=0;
+    r.sc=Object.assign({},scopeOf(r.trees0||r.where0,words,noPlant?{t:''}:dflt));
+    if(r.sc.t) r.sc.n=scopeTrees(r.sc).length;
+    const who=personOf(r.by0); r.byId=who?who.id:''; r.byTxt=r.by0&&!who?r.by0:'';
+    r.st=/plan|to ?do|pending|schedul/i.test(r.st0)?'Planned':'Done';
+    const nb=r.next0!=null&&r.next0!==''?dateBits(r.next0,true):null; r.nx=nb&&!nb.bad&&nb.y?nb.y+'-'+pad(nb.m,2)+'-'+pad(nb.d,2):'';
+    const same=diLow(r.text).replace(/\s+/g,' ').trim()===diLow(r.name);
+    r.note=[r.note0,(!same&&r.text&&it)?r.text:'',r.byTxt?'by '+r.byTxt:''].filter(Boolean).join(' · ');
+  });
+  const lab={};
+  L.forEach(r=>{ const l=lab[r.lab]||(lab[r.lab]={key:r.lab,k0:r.k0,txt:r.k0==='x'?(r.text||r.grp0||'—'):AIM[r.k0].n,n:0}); l.n++; });
+  DI.labs=Object.values(lab).sort((a,b)=>(a.k0==='x')-(b.k0==='x')||b.n-a.n);
+}
+const scKey=sc=>{ sc=sc||{}; return (sc.t||'')+':'+diLow(sc.b||sc.c||sc.codes||''); };
+const actKey=a=>a.date+'|'+(a.k==='x'?'x:'+diLow(a.name):a.k)+'|'+scKey(a.sc);
+function diDups(L){
+  const have={}; (S.acts||[]).forEach(a=>{ have[actKey(a)]=a; });
+  const t=today(), seen={};
+  L.forEach(r=>{ r.dup=null; r.rep=''; r.fut=false;
+    if(!r.iso){ r.stt='bad'; return; }
+    const key=actKey({date:r.iso,k:r.k,name:r.name,sc:r.sc});
+    if(have[key]){ r.stt='dup'; r.dup=have[key]; return; }
+    r.stt='new'; if(r.iso>t){ r.fut=true; r.st='Planned'; }
+    if(seen[key]) r.rep='Same work, place and day as row '+seen[key].n+' — make sure it is not in twice'; else seen[key]=r; });
+  L.forEach(r=>{ if(r.on===undefined||r.was!==r.stt) r.on=(r.stt==='new'); r.was=r.stt; });
+}
+
+/* ---------- the two screens ---------- */
+function diKeep(){ if(!DI) return; if($('diBy')) DI.by=val('diBy'); }
+const diActOpts=sel=>AG.map(g=>`<optgroup label="${esc(g[1]+' '+g[2])}">${g[3].map(i=>`<option value="${i[0]}"${sel===i[0]?' selected':''}>${esc(i[1])}</option>`).join('')}</optgroup>`).join('')
+  +`<option value="x"${sel==='x'?' selected':''}>Keep the words as written</option>`;
+function diTemplate(){
+  const H=['Date','Work done','Where','Tree numbers','Hours','Workers','Material','Dose','Quantity','Unit','Pest / disease','Money paid','Done by','Note'];
+  const ex=[['14/12/2026','Drip irrigation','Block A','','2','','','','8000','litres','','','',''],
+    ['14/12/2026','Insecticide spray','','O-001 to O-050','','2','Imidacloprid','0.5 ml per litre','200','litres','Citrus psylla','1850','','new flush'],
+    ['15/12/2026','Hand weeding','Block B','','','6','','','','','','2400','','']];
+  dl('farm-diary-template.csv','\ufeff'+[H].concat(ex).map(csvRow).join('\n'));
+}
+function drawDiImport(top){
+  if(!DI) return;
+  if(DI.stage==='pick'){
+    openSheet(head('Upload farm logs','Add many days of work in one go')+`
+      <div class="drop" id="diDrop">
+        <div style="font-size:30px;line-height:1">📒</div>
+        <b>An Excel, CSV or text file</b>
+        <div class="hint" style="margin:3px 0 11px">.xlsx · .xls · .csv · .txt · a FarmBook diary export or backup</div>
+        <label class="b o" style="margin:0;cursor:pointer;color:#fff">⬆ Choose a file
+          <input type="file" style="display:none" accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.json,text/csv,text/plain,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="diFile(this.files[0])"></label>
+        <div class="hint" id="diMsg" style="margin-top:9px">${esc(DI.msg||'Each line needs a date and the work done. Hours, workers, material, dose, place and money are picked up too.')}</div>
+      </div>
+      <label>Or paste lines</label>
+      <textarea id="diTxt" style="min-height:120px" placeholder="One job per line, for example&#10;14/12/26 Drip irrigation Block A 2 hrs&#10;14/12/26 Weeding 6 workers ₹2400&#10;15/12/26 Spray Imidacloprid 0.5 ml/l O-001 to O-050 psylla&#10;16/12/26 Rain 23 mm">${esc(DI.txt||'')}</textarea>
+      <button class="b g w" style="margin-top:8px" onclick="diPaste()">Read these lines</button>
+      <div class="hint">A date on a line by itself works too: the lines under it take that date.
+        Nothing is added yet — the next screen shows every line first.</div>
+      <button class="b gh w" style="margin-top:10px" onclick="diTemplate()">⬇ Blank template (opens in Excel)</button>`);
+    const z=$('diDrop');
+    if(z){ ['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{ e.preventDefault(); z.classList.add('on'); }));
+      ['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{ e.preventDefault(); z.classList.remove('on'); }));
+      z.addEventListener('drop',e=>{ const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) diFile(f); }); }
+    return;
+  }
+  const y=top?0:sheetBox.scrollTop;
+  const L=DI.rows||[], s=DI.sheets[DI.si], M=DI.map, H=DI.head>=0?(s.rows[DI.head]||[]):[];
+  const cnt=st=>L.filter(r=>r.stt===st).length, look=L.filter(r=>r.stt!=='dup'&&(r.flag||r.rep||r.fut||r.stt==='bad'||r.k==='x')).length;
+  const left=DI.skip.total;
+  const ncol=Math.max(0,...s.rows.slice(Math.max(0,DI.head),DI.head+40).map(r=>(r||[]).length));
+  const sample=j=>{ for(let i=DI.head+1;i<Math.min(s.rows.length,DI.head+12);i++){ const t=cellText((s.rows[i]||[])[j]).trim(); if(t) return t.slice(0,22); } return ''; };
+  const letter=j=>{ let t='',n=j+1; while(n>0){ const m=(n-1)%26; t=String.fromCharCode(65+m)+t; n=Math.floor((n-1)/26); } return t; };
+  const colOpts=k=>`<option value="-1">— not in the file —</option>`+[...Array(ncol)].map((_,j)=>{
+    const h=cellText(H[j]).trim(); return `<option value="${j}"${M[k]===j?' selected':''}>${esc('Column '+letter(j)+(h?' · '+h.slice(0,30):(sample(j)?' · e.g. '+sample(j):'')))}</option>`; }).join('');
+  const shown=L.filter(r=>!(DI.hideDup&&r.stt==='dup')), real=DI.sheets.filter(x=>!x.alt);
+  const money0=L.filter(r=>r.on&&r.c>0).length;
+  openSheet(head('Check before adding',esc(DI.name))+`
+    ${real.length>1?`<label>Sheet in this file</label><select onchange="diUse(+this.value)">${DI.sheets.map((x,i)=>x.alt?'':
+      `<option value="${i}"${i===DI.si?' selected':''}>${esc(x.name)}${x.det.score?'':' · no work found'}</option>`).join('')}</select>`:''}
+    <div class="ist">
+      <div><b class="n">${cnt('new')}</b><span>new entries</span></div>
+      <div><b class="n">${cnt('dup')}</b><span>already in the diary</span></div>
+      <div><b class="n" style="color:${look?'var(--orange-d)':'inherit'}">${look}</b><span>to look at</span></div>
+      <div><b class="n">${left}</b><span>total lines left out</span></div>
+    </div>
+    ${!L.length?`<div class="warn">No line with a date and the work done was found. Pick the right columns below.</div>`:''}
+    <details class="imd" ontoggle="DI.oc=this.open"${(DI.oc||M.date<0||M.act<0||!L.length)?' open':''}><summary>Columns read from the file</summary>
+      <div class="cm">${DIK.map(k=>`<div>${DIF[k]}</div><select onchange="diMap('${k}',+this.value)">${colOpts(k)}</select>`).join('')}</div>
+      <div class="hint">Change one if a column was read wrongly — the list below updates.</div></details>
+    ${DI.labs.length?`<details class="imd" ontoggle="DI.ok=this.open"${DI.ok||DI.labs.some(l=>l.k0==='x')?' open':''}><summary>Work in your file → activity in the diary</summary>
+      <div class="cm">${DI.labs.map((l,x)=>`<div>${esc(l.txt)} <span class="mu">(${l.n})</span></div>
+        <select onchange="diLab(${x},this.value)">${diActOpts(DI.kmap[l.key]||l.k0)}</select>`).join('')}</div>
+      <div class="hint">Lines not recognised are kept in their own words under Other work, unless you pick an activity.</div></details>`:''}
+    <div class="two"><div><label>Lines that don't say where</label><select onchange="diKeep();DI.where=this.value;diRead(DI.rows);diDups(DI.rows);drawDiImport()">
+        <option value="farm"${DI.where==='farm'?' selected':''}>Whole farm</option><option value=""${DI.where===''?' selected':''}>Not on plants</option></select></div>
+      <div>${byPicker('diBy','Done by (when not given)',DI.by||lastBy()||undefined)}</div></div>
+    <label class="chk"><input type="checkbox" ${DI.toSpend?'checked':''} onchange="diKeep();DI.toSpend=this.checked"> Money paid also goes into Spends${money0?' ('+money0+' line'+(money0===1?'':'s')+')':''}</label>
+    <div class="hint" style="margin-top:2px">A spend already in Spends on the same day for the same amount is not added twice.</div>
+    <label class="chk"><input type="checkbox" ${DI.hideDup?'checked':''} onchange="diKeep();DI.hideDup=this.checked;drawDiImport()"> Hide the ${cnt('dup')} already in the diary</label>
+    <div class="br" style="margin-top:8px"><button class="b gh s" onclick="diAll(true)">Tick all new</button><button class="b gh s" onclick="diAll(false)">Untick all</button></div>
+    <div style="margin-top:6px">${shown.slice(0,DI.lim||300).map(diRowHtml).join('')||'<div class="cs" style="padding:14px 0">Nothing to show here.</div>'}
+      ${shown.length>(DI.lim||300)?`<button class="b gh w" style="margin-top:8px" onclick="diKeep();DI.lim=(DI.lim||300)+300;drawDiImport()">Show ${Math.min(300,shown.length-(DI.lim||300))} more lines</button>`:''}</div>
+    <div class="ifoot"><button class="b o w" id="diGo" onclick="diCommit()"></button>
+      <button class="b gh w" style="margin-top:8px" onclick="DI={stage:'pick',msg:'',txt:''};drawDiImport()">Choose another file</button></div>`);
+  diFoot(); sheetBox.scrollTop=y;
+}
+function diRowHtml(r){
+  const i=DI.rows.indexOf(r), p=[];
+  if(r.stt==='new') p.push('<span class="pill ok">new</span>');
+  if(r.stt==='dup') p.push('<span class="pill grey">already in the diary</span>');
+  if(r.stt==='bad') p.push('<span class="pill late">no date</span>');
+  if(r.fut) p.push('<span class="pill new">future → planned</span>');
+  if(r.flag) p.push('<span class="pill new">check date</span>');
+  if(r.rep) p.push('<span class="pill new">twice?</span>');
+  if(r.k==='x') p.push('<span class="pill new">not recognised</span>');
+  const bits=[r.pt,scopeTxt(r.sc,true)||'Not on plants',r.h?R(r.h)+' h':'',r.m?r.m+(r.d?' @ '+r.d:''):'',r.q!==''?R(r.q)+' '+(r.u||''):'',
+    r.w?R(r.w)+' worker'+(+r.w===1?'':'s'):'',r.ps,r.sv,r.pr,r.rn?R(r.rn)+' mm':'',r.byId?nameOf(r.byId):''].filter(Boolean).join(' · ');
+  const fix=(r.flag||r.stt==='bad')&&r.stt!=='dup';
+  return `<div class="ir${r.on?'':' off'}" id="dr${i}">
+    <input type="checkbox" ${r.on?'checked':''}${r.iso?'':' disabled'} onchange="diTick(${i},this.checked)" aria-label="Add this line">
+    <div class="m"><b>${(AGM[r.grp]||{ic:'📝'}).ic} ${esc(r.name)}</b><span>${esc((r.iso?niceDate(r.iso)+' '+r.iso.slice(0,4):'no date')+' · '+bits+' · row '+r.n)}</span>
+      ${r.note?`<span class="dnote">📝 ${esc(r.note)}</span>`:''}
+      <div class="br" style="gap:5px;margin-top:4px">${p.join('')}</div>
+      ${r.flag?`<div class="hint" style="margin-top:3px">📅 ${esc(r.flag)}</div>`:''}
+      ${r.rep?`<div class="hint" style="margin-top:3px">🔁 ${esc(r.rep)}</div>`:''}
+      ${r.dup?`<div class="hint" style="margin-top:3px">In the diary: ${esc(actName(r.dup))} · ${esc(scopeTxt(r.dup.sc,true)||'Not on plants')}</div>`:''}
+      <div class="two" style="margin-top:5px">${r.ed?`<select onchange="diAct(${i},this.value)" aria-label="Activity">${diActOpts(r.k)}</select>`
+          :`<button class="b gh s" onclick="diEd(${i})">✎ Change activity</button>`}
+        ${fix?`<input type="date" value="${esc(r.iso||'')}" onchange="diDate(${i},this.value)" aria-label="Date">`:''}</div>
+    </div>
+    <div class="e">${r.c>0?`<b class="n">${money(r.c)}</b>`:''}</div></div>`;
+}
+function diFoot(){
+  const on=(DI.rows||[]).filter(r=>r.on&&r.iso), b=$('diGo'); if(!b) return;
+  b.textContent=on.length?('Add '+on.length+' entr'+(on.length===1?'y':'ies')+' to the diary'):'Tick the lines to add';
+  b.disabled=!on.length; b.style.opacity=on.length?'':'.55';
+}
+function diTick(i,v){ const r=DI.rows[i]; if(!r) return; r.on=!!v; const el=$('dr'+i); if(el) el.classList.toggle('off',!v); diFoot(); }
+function diEd(i){ diKeep(); const r=DI.rows[i]; if(r){ r.ed=true; drawDiImport(); } }
+function diAct(i,v){ diKeep(); const r=DI.rows[i]; if(!r) return; r.kSet=true; r.kSel=v; r.was=null; diRead(DI.rows); diDups(DI.rows); drawDiImport(); }
+function diDate(i,v){ const r=DI.rows[i]; if(!r||!v) return; diKeep(); r.iso=v; r.flag=''; r.placed=false; r.was=null; diDups(DI.rows); drawDiImport(); }
+function diMap(k,j){ diKeep(); DI.map[k]=j; diBuild(); drawDiImport(); }
+function diLab(x,v){ diKeep(); const l=DI.labs[x]; if(!l) return; DI.kmap[l.key]=v; if(l.key.slice(0,2)==='t:') diRemember(l.key,v); DI.rows.forEach(r=>{ if(r.lab===l.key){ r.kSet=false; r.was=null; } });
+  diRead(DI.rows); diDups(DI.rows); drawDiImport(); }
+function diAll(v){ diKeep(); DI.rows.forEach(r=>{ if(r.iso) r.on=v?(r.stt==='new'):false; }); drawDiImport(); }
+function diCommit(){
+  diKeep();
+  if(!S.sellers.length){ toast('Add a person in Admin → Order takers first'); return; }
+  const L=DI.rows.filter(r=>r.on&&r.iso);
+  if(!L.length){ toast('Tick at least one line'); return; }
+  if(L.some(r=>!r.byId)&&!DI.by){ toast('Pick who did the work'); return; }
+  if(!once('dimp|'+DI.name+'|'+L.length)) return;
+  if(DI.by) setBy(DI.by);
+  const imp='D'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6), base=uid(), src=String(DI.name).slice(0,80);
+  const pool={}; S.expenses.forEach(e=>{ if(e.date) (pool[e.date+'|'+R(+e.amount||0)]=pool[e.date+'|'+R(+e.amount||0)]||[]).push(e); });
+  let nSp=0, nSame=0;
+  L.forEach((r,j)=>{
+    const a={id:base+'-'+j.toString(36),date:r.iso,part:r.pt,st:r.st,grp:r.grp,k:r.k,name:r.name,sc:r.sc,hrs:r.h,qty:r.q,unit:r.u,inp:r.m,dose:r.d,
+      meth:r.meth,wk:r.w,pest:r.ps,sev:r.sv,prod:r.pr,rain:r.rn,tmax:r.tx,ani:r.ani,cost:r.c,note:r.note,next:r.nx,byId:r.byId||DI.by,imp:imp,src:src};
+    if(r.flag) a.flag=r.flag;
+    Object.keys(a).forEach(k=>{ if((a[k]===''||a[k]==null)&&!['st','grp','k','date'].includes(k)) delete a[k]; });
+    if(DI.toSpend&&+a.cost>0&&a.st==='Done'){
+      const same=(pool[a.date+'|'+R(+a.cost)]||[]).find(e=>!e._u);
+      if(same){ same._u=1; nSame++; }
+      else { const e={id:a.id+'-s',date:a.date,amount:R(+a.cost),cat:(AIM[a.k]&&AIM[a.k].x.c)||'Other',payee:'',mode:'Cash',
+          note:a.name+(a.sc&&a.sc.t?' — '+scopeTxt(a.sc,true):''),byId:a.byId,act:a.id,dimp:imp};
+        S.expenses.push(e); a.expId=e.id; nSp++; } }
+    S.acts.push(a);
+  });
+  S.expenses.forEach(e=>{ delete e._u; });
+  const n=L.length; DI=null; save(); shut(); dyV='log';
+  toast('Added '+n+' entr'+(n===1?'y':'ies')+(nSp?' · '+nSp+' spend'+(nSp===1?'':'s'):'')+(nSame?' · '+nSame+' already in Spends':'')+' ✅'); render();
+}
+/* ---------- what was uploaded, with undo ---------- */
+function diBatches(){ const m={};
+  (S.acts||[]).forEach(a=>{ if(!a.imp) return; const b=m[a.imp]||(m[a.imp]={imp:a.imp,src:a.src||'a file',n:0,from:a.date,to:a.date});
+    b.n++; if(a.date<b.from) b.from=a.date; if(a.date>b.to) b.to=a.date; });
+  return Object.values(m).sort((a,b)=>a.imp<b.imp?1:-1); }
+function diBatchesCard(){ const B=diBatches(); if(!B.length) return '';
+  return `<details class="imd" style="margin:0 0 12px"><summary>Uploaded files (${B.length})</summary>
+    ${B.map(b=>`<div class="row" style="padding:8px 0"><div class="m"><b>${esc(b.src)}</b>
+      <span>${b.n} entr${b.n===1?'y':'ies'} · ${esc(ledDate(b.from))}${b.to!==b.from?' to '+esc(ledDate(b.to)):''} · added ${esc(impWhen(b.imp))}</span></div>
+      <div class="e"><button class="b gh s" onclick="diUndo('${b.imp}')">Undo</button></div></div>`).join('')}</details>`; }
+function diUndo(imp){
+  const A=(S.acts||[]).filter(a=>a.imp===imp), E=S.expenses.filter(e=>e.dimp===imp); if(!A.length) return;
+  if(!confirm('Take out the '+A.length+' entr'+(A.length===1?'y':'ies')+' added from "'+(A[0].src||'this file')+'"'+(E.length?' and the '+E.length+' spend'+(E.length===1?'':'s')+' made from them':'')+'?')) return;
+  A.forEach(a=>killRec(a.id)); E.forEach(e=>killRec(e.id));
+  const ia={}, ie={}; A.forEach(a=>ia[a.id]=1); E.forEach(e=>ie[e.id]=1);
+  S.acts=S.acts.filter(a=>!ia[a.id]); S.expenses=S.expenses.filter(e=>!ie[e.id]);
+  save(); toast('Taken out: '+A.length+' entr'+(A.length===1?'y':'ies')); render();
 }
 
 /* ═══════════════ 10a. INVOICE & RECEIPT PDFs  (jsPDF, MIT licence) ═══════════════ */
